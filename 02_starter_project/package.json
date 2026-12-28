@@ -1,0 +1,20 @@
+{
+  "name": "ember-tactics-starter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Starter skeleton for 灰烬方阵 EmberTactics (ClawHunt Order #15393): Vite + TypeScript + Canvas 2D hex-grid shell, axial coordinate helper, and encounter/class datasets.",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

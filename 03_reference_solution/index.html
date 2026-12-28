@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>灰烬方阵 EmberTactics — Hex ATB Tactical RPG</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,3 58,18 58,46 32,61 6,46 6,18' fill='%231b1518' stroke='%23ff7a3d' stroke-width='4'/%3E%3Cpath d='M32 13 C35 23 44 27 44 38 A12 12 0 0 1 20 38 C20 31 25 29 25 22 C28 25 30 28 30 31 C33 27 33 20 32 13 Z' fill='%23ff8a4c'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div class="brand-titles">
+            <h1>灰烬方阵 <span>EmberTactics</span></h1>
+            <p id="encounter-subtitle" class="subtitle"></p>
+          </div>
+        </div>
+
+        <nav class="encounter-tabs" aria-label="Encounters">
+          <button class="enc-tab" data-enc="1" type="button">Ⅰ 余烬外郭</button>
+          <button class="enc-tab" data-enc="2" type="button">Ⅱ 沉没铸厂</button>
+          <button class="enc-tab" data-enc="3" type="button">Ⅲ 灰烬王座</button>
+        </nav>
+
+        <div class="toolbar">
+          <div class="pill" id="round-pill" title="Current Round & ATB Clock">R1 · T0</div>
+          <label class="seed-box" title="Deterministic PRNG Seed">
+            <span>SEED</span>
+            <input id="seed-input" type="number" min="0" max="999999999" value="15393" />
+          </label>
+          <button id="btn-speed" class="tool-btn" type="button" title="Animation Speed [F]">1×</button>
+          <button id="btn-auto" class="tool-btn" type="button" title="Toggle Auto-Battle [A]">自动 [A]</button>
+          <button id="btn-replay" class="tool-btn" type="button" title="Deterministic Command Replay">回放</button>
+          <button id="btn-mute" class="tool-btn" type="button" title="Toggle Web Audio SFX [M]">音效 [M]</button>
+          <button id="btn-restart" class="tool-btn" type="button" title="Restart Encounter [R]">重置 [R]</button>
+          <button id="btn-help" class="tool-btn" type="button" title="Controls & Elemental Guide [H]">指南 [H]</button>
+        </div>
+      </header>
+
+      <section class="timeline-bar" aria-label="ATB Turn Timeline">
+        <span class="timeline-label">ATB 行动序</span>
+        <div id="timeline-strip" class="timeline-strip"></div>
+        <div class="reaction-legend">
+          <span class="chip chip-fire">油+火 燃烧15%</span>
+          <span class="chip chip-zap">水+雷 2格溅射</span>
+          <span class="chip chip-steam">水+火 蒸汽−35%命中</span>
+        </div>
+      </section>
+
+      <main class="workspace">
+        <section class="stage-column">
+          <div id="stage-wrap" class="stage-wrap">
+            <canvas id="board" aria-label="Hex Tactical Battlefield"></canvas>
+            <div id="boss-bar" class="boss-bar hidden" aria-live="polite">
+              <div class="boss-bar-head">
+                <span id="boss-name" class="boss-name"></span>
+                <span id="boss-phase-tag" class="boss-phase-tag">PHASE 1</span>
+                <span id="boss-hp-text" class="boss-hp-text"></span>
+              </div>
+              <div class="boss-track">
+                <div id="boss-hp-fill" class="boss-hp-fill"></div>
+                <div id="boss-shield-fill" class="boss-shield-fill"></div>
+                <div class="boss-half-mark" title="Phase 2 Threshold (50% HP)"></div>
+              </div>
+            </div>
+            <div id="mode-banner" class="mode-banner"></div>
+          </div>
+
+          <footer class="command-dock" aria-label="Active Hero Actions">
+            <div class="actor-summary" id="actor-summary"></div>
+            <div id="skill-bar" class="skill-bar"></div>
+            <div class="turn-actions">
+              <button id="btn-cancel" class="act-btn act-secondary" type="button" title="Cancel Targeting [Esc]">取消 [Esc]</button>
+              <button id="btn-end-turn" class="act-btn act-primary" type="button" title="End Turn [E]">结束回合 [E]</button>
+            </div>
+          </footer>
+        </section>
+
+        <aside class="inspector-rail" aria-label="Tactical Inspector and Combat Log">
+          <section class="panel" id="unit-panel">
+            <header class="panel-head">
+              <h2>单位情报 Unit</h2>
+              <span id="unit-team-badge" class="team-badge"></span>
+            </header>
+            <div id="unit-card" class="unit-card"></div>
+          </section>
+
+          <section class="panel" id="tile-panel">
+            <header class="panel-head">
+              <h2>地块与元素 Tile</h2>
+              <span id="tile-coords" class="mono"></span>
+            </header>
+            <div id="tile-card" class="tile-card"></div>
+          </section>
+
+          <section class="panel log-panel">
+            <header class="panel-head">
+              <h2>战斗日志 Combat Log</h2>
+              <span id="hash-pill" class="mono hash-pill" title="Deterministic State Hash"></span>
+            </header>
+            <ol id="combat-log" class="combat-log"></ol>
+          </section>
+        </aside>
+      </main>
+
+      <div id="outcome-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="outcome-title">
+        <div class="modal-card">
+          <h2 id="outcome-title"></h2>
+          <p id="outcome-reason" class="modal-sub"></p>
+          <div id="outcome-stats" class="outcome-stats"></div>
+          <div class="modal-actions">
+            <button id="btn-next-enc" class="act-btn act-primary" type="button">下一战 Next Encounter</button>
+            <button id="btn-modal-replay" class="act-btn act-secondary" type="button">确定性回放 Replay</button>
+            <button id="btn-modal-restart" class="act-btn act-secondary" type="button">重新挑战 Restart</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <div class="modal-card modal-wide">
+          <header class="modal-head">
+            <h2 id="help-title">操作与元素反应指南 · Controls &amp; Alchemy</h2>
+            <button id="btn-help-close" class="tool-btn" type="button">关闭 [Esc]</button>
+          </header>
+          <div class="help-grid">
+            <div>
+              <h3>键鼠操作 Controls</h3>
+              <ul class="help-list">
+                <li><strong>鼠标左键</strong>：点击蓝色可达格移动；点击技能或按 <code>1–4</code> 后点击橙色合法目标施放</li>
+                <li><strong>鼠标右键 / Esc</strong>：取消当前技能瞄准或关闭弹窗</li>
+                <li><strong>方向键 ↑↓←→</strong>：在六边形战场上移动战术光标</li>
+                <li><strong>Tab</strong>：在当前技能合法目标 / 可达敌方单位间循环定位</li>
+                <li><strong>Enter / Space</strong>：在光标处执行移动或施放已选技能</li>
+                <li><strong>E</strong>：结束当前英雄回合（仅移动耗 80 ATB，未行动耗 60 ATB）</li>
+                <li><strong>A / F / M / R / H</strong>：自动战斗 / 动画倍速 / 静音 / 重置 / 指南</li>
+              </ul>
+            </div>
+            <div>
+              <h3>四元素地形连锁 Reactions</h3>
+              <ul class="help-list">
+                <li><strong class="c-fire">油 + 火 → 连锁燃烧</strong>：引燃全部连通油面，受波及单位挂 <em>燃烧</em>（回合初损失 <strong>15% 最大生命值</strong>真实伤害，持续 3 回合）。</li>
+                <li><strong class="c-zap">水 + 雷 → 感电扩散</strong>：雷电命中水面触发 <strong>2 格范围</strong>溅射（0.6×ATK，敌我不分，免疫者除外）并附加 <em>感电</em>（−3 速度）。</li>
+                <li><strong class="c-steam">水 + 火 → 蒸汽迷雾</strong>：水火交汇升腾蒸汽（覆盖邻格），处于雾中或向雾内攻击命中率 <strong>−35%</strong>；水系技能同时扑灭燃烧。</li>
+                <li><strong class="c-boss">元素领主二阶段</strong>：灰烬君王生命 ≤50% 时切换为 <em>风暴潮君</em>，净化减益、获得护盾、淹没 2 格环带并召唤潮汐精魂。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

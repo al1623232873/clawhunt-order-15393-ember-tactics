@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>灰烬方阵 EmberTactics — Starter Shell</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,3 58,18 58,46 32,61 6,46 6,18' fill='%231b1518' stroke='%23ff7a3d' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%23ff8a4c'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div class="starter-shell">
+      <header class="starter-bar">
+        <div class="title-block">
+          <h1>灰烬方阵 <span>EmberTactics</span> <small>Starter Shell</small></h1>
+          <span id="enc-info" class="muted"></span>
+        </div>
+        <div class="controls">
+          <button class="tab-btn active" data-enc="1" type="button">Ⅰ 余烬外郭</button>
+          <button class="tab-btn" data-enc="2" type="button">Ⅱ 沉没铸厂</button>
+          <button class="tab-btn" data-enc="3" type="button">Ⅲ 灰烬王座</button>
+        </div>
+        <div id="hover-readout" class="readout">Hover a hex tile…</div>
+      </header>
+      <main class="stage">
+        <canvas id="hex-canvas" aria-label="Hex Grid Starter Canvas"></canvas>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

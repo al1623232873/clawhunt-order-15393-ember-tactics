@@ -1,0 +1,241 @@
+{
+  "schema_version": "clawhunt-manifest-v1",
+  "order_id": "15393",
+  "track": "B2 浏览器原生 Canvas/WebGL",
+  "scene": "回合制 RPG",
+  "difficulty": "专家",
+  "title": "灰烬方阵 EmberTactics",
+  "generated_at_utc": "2026-12-28T06:01:51.994Z",
+  "file_count": 57,
+  "bundle_sha256": "4bd9ca173f2bf9fa6fbd1e05f1960ab1cf85da82da94a956d5b2086667360843",
+  "files": {
+    ".gitignore": {
+      "sha256": "a4580d173ca437828b785b439b685b7f646ffef23da591f2b26e8d53eaf7759a",
+      "bytes": 72
+    },
+    "01_prompt/ai_dev_trace.md": {
+      "sha256": "41731219459aa6a9544df004b1245746fec0fb67774643131727cb5e1b5488ba",
+      "bytes": 5999
+    },
+    "01_prompt/design_changelog.md": {
+      "sha256": "7dde4768be29d209fc97bf416b5bbcecd681aa4d749f865c274bdf90bb5bb377",
+      "bytes": 5957
+    },
+    "01_prompt/playtest_feedback.md": {
+      "sha256": "2583fddc8864434df2526aa4e03e478b726f160cb7f943a2c59a61f20614c103",
+      "bytes": 7349
+    },
+    "01_prompt/v1_hex_combat.md": {
+      "sha256": "d992b1ec36d91093f04b837c1ac7823d708213bb8b24bf1bf90b194e63135070",
+      "bytes": 6827
+    },
+    "01_prompt/v2_elemental_boss.md": {
+      "sha256": "3e7e4d950bf30ffff73826643e6dba2e8735beda03580e57b52909fe8cbe0bbf",
+      "bytes": 7840
+    },
+    "01_prompt/v3_hud_balance.md": {
+      "sha256": "e403b23ce0b1464e8f4874e18982ea1d8dd2a42d45f44e1acb62c8de12113a85",
+      "bytes": 5820
+    },
+    "02_starter_project/assets/icons/boss_ember_lord.svg": {
+      "sha256": "66311db2aba71947819b9c2fcd2d6a78dec45ebfbd1a05355f25a59310d370bc",
+      "bytes": 251
+    },
+    "02_starter_project/assets/icons/elem_fire.svg": {
+      "sha256": "cc07a15e7d0962fe198b53c9fdd2f49b4e733d36173b0f1de1c301d4f06fe93f",
+      "bytes": 283
+    },
+    "02_starter_project/assets/icons/elem_lightning.svg": {
+      "sha256": "847900c8dc1a4455b802e227b0e967b33b9ed1cac2c57007e0a7d22ca3401f46",
+      "bytes": 221
+    },
+    "02_starter_project/assets/icons/elem_oil.svg": {
+      "sha256": "944198edea83d09240dda2820f274f639de1182261e08c9513fd78c5ee5c7ab8",
+      "bytes": 261
+    },
+    "02_starter_project/assets/icons/elem_water.svg": {
+      "sha256": "2da4e5229893f30c6ed96fcc7a028d396e15a2ffebce597985662d73be0d2f65",
+      "bytes": 242
+    },
+    "02_starter_project/assets/icons/hero_ironclad.svg": {
+      "sha256": "29fc66e60810a1404acd534a37fd23854003920b319090bcb9dca92bb641e03a",
+      "bytes": 253
+    },
+    "02_starter_project/assets/icons/hero_pyromancer.svg": {
+      "sha256": "0add6aa69f4daf8ed7bc0f0dd6ab5c7541a0c6c52948f0424ee6750ab5a6ff46",
+      "bytes": 283
+    },
+    "02_starter_project/assets/icons/hero_ranger.svg": {
+      "sha256": "6ebbfbfe773203a19167aad36585b1033a27e1ff942013d25686ce00f43b220b",
+      "bytes": 325
+    },
+    "02_starter_project/data/classes.json": {
+      "sha256": "e9c0a8334447c081a2fd8e38be4a77e5b7926ba74a9352ff7feb69c50b2a5359",
+      "bytes": 14126
+    },
+    "02_starter_project/data/encounters.json": {
+      "sha256": "52e3038aee42a76d8f16979357325ae76fbbbdae457333434d14afa85174a7ab",
+      "bytes": 4435
+    },
+    "02_starter_project/ENV_SETUP.md": {
+      "sha256": "50b67576b15896dc4b3ec7f4446580d47d48a409be0c17a6cdc191f8cf444941",
+      "bytes": 2948
+    },
+    "02_starter_project/index.html": {
+      "sha256": "37fd93e016fa17957c389019f9db573b5495225731f3a5817c30f3a1d9813e23",
+      "bytes": 1426
+    },
+    "02_starter_project/package-lock.json": {
+      "sha256": "826d79d095462df3d39aa411567fa0883cdbed5de45353a451f112f8fc48aede",
+      "bytes": 35799
+    },
+    "02_starter_project/package.json": {
+      "sha256": "5b7d4e0ece1e3150828fbdebb20236238b6a237d8e30258a66cb564e4e4d4a60",
+      "bytes": 558
+    },
+    "02_starter_project/src/engine/stubs.ts": {
+      "sha256": "8f8653f8c9d06486a19c7fab5e7f076a2d480bded255400a7ca5fc52714bcdd7",
+      "bytes": 885
+    },
+    "02_starter_project/src/hex.ts": {
+      "sha256": "fd4d918627e1b0b446ed375b10ecc5eb0cd109d168c652566446f4841cae17f1",
+      "bytes": 1962
+    },
+    "02_starter_project/src/main.ts": {
+      "sha256": "83b9b9ababd6c4be34ffa8073c43a936ee36a370ee21a7784509ea77ca96c96c",
+      "bytes": 5960
+    },
+    "02_starter_project/src/style.css": {
+      "sha256": "0304cfc7c72dfb06028c4cae053244a95f0f6c5d7612e60bf249a86a8ee514da",
+      "bytes": 1402
+    },
+    "02_starter_project/tsconfig.json": {
+      "sha256": "6fe346a0074f3ccb7efc3047171c3cb17587497960bd98e364ab4bbe5da79121",
+      "bytes": 498
+    },
+    "02_starter_project/vite.config.ts": {
+      "sha256": "212c83062ba4b87160f142f5e0b643abb11d8a1136e96321c0fa9b6eef0ef44d",
+      "bytes": 211
+    },
+    "03_reference_solution/index.html": {
+      "sha256": "b625c1a8a36448967a424c1459c25a765666830358a14663135b28b48f08a4f9",
+      "bytes": 8719
+    },
+    "03_reference_solution/package-lock.json": {
+      "sha256": "82787fe489cba094f9461b42f611f378a159aa870e7c9d25d531c40a703a2e2a",
+      "bytes": 36640
+    },
+    "03_reference_solution/package.json": {
+      "sha256": "0ec515bd64a00d58e0d6edaf745dfcbc590061179b2d340271e2010275fd1e72",
+      "bytes": 698
+    },
+    "03_reference_solution/src/audio.ts": {
+      "sha256": "53496ae1492dce210e4fc28fd62ee01e4a1dd320478a5c6849554313c4f55f0e",
+      "bytes": 5570
+    },
+    "03_reference_solution/src/engine/ai.ts": {
+      "sha256": "f5ec0ceff61dd5d85f67593142fdf6e639938ce4049d9ffc7e0cb1dbdd7e2fd7",
+      "bytes": 12787
+    },
+    "03_reference_solution/src/engine/battle.ts": {
+      "sha256": "d3937754fcae19a8fa8c688b5355c56862ac4bb11a74c6446b69b3dcb6176f7b",
+      "bytes": 31733
+    },
+    "03_reference_solution/src/engine/content.ts": {
+      "sha256": "78c8a99245dae3e5ceae2cb45cffa1f6754c23d0a90e9969a48fcc147277e997",
+      "bytes": 14546
+    },
+    "03_reference_solution/src/engine/grid.ts": {
+      "sha256": "0a4d4ecae4ca94beb35cd4a58dbd755b1b113c8714575a90ab4c540000fdaee3",
+      "bytes": 1782
+    },
+    "03_reference_solution/src/engine/hex.ts": {
+      "sha256": "2802cb777a1ffe50af85fec81f075dbc75aa0807092b28c5e7bcaea24ac6f89e",
+      "bytes": 2568
+    },
+    "03_reference_solution/src/engine/index.ts": {
+      "sha256": "84485b5f320a97c55d88426b1e7270d60d1af5130119da4899df91d5d2185f3c",
+      "bytes": 426
+    },
+    "03_reference_solution/src/engine/pathfinding.ts": {
+      "sha256": "3c5fae5ef6d7a2a779b946cfbd3e1d5644f92551d205ad68a006aca503ad9973",
+      "bytes": 5450
+    },
+    "03_reference_solution/src/engine/rng.ts": {
+      "sha256": "217abde6e1f9adfdb87fba6ac503172fcbbb3ce49e06ec012c3d8e9529edcc46",
+      "bytes": 1121
+    },
+    "03_reference_solution/src/engine/types.ts": {
+      "sha256": "f9659f6431d08b5e289ccd243591759ab600c2bd1d4229f517e69d735ded501d",
+      "bytes": 5216
+    },
+    "03_reference_solution/src/fx.ts": {
+      "sha256": "58dbb5d91fd26f4ddd41c4a1698bdabaa376c492723eb45a121b7578a54dd5ea",
+      "bytes": 19684
+    },
+    "03_reference_solution/src/icons.ts": {
+      "sha256": "08e0a00c2c3fce59de794fe2ebd4917de1684387bf02f196e15349c20a6cc870",
+      "bytes": 5647
+    },
+    "03_reference_solution/src/main.ts": {
+      "sha256": "f065c657525f81eff7a307e560e1607d9563edd8cb1e0f26400e482f87ca3664",
+      "bytes": 42309
+    },
+    "03_reference_solution/src/render.ts": {
+      "sha256": "eb0fdec5b788c94671d804c70369906b4a3cb4c2fbda259ca932f7f3782e2b45",
+      "bytes": 20686
+    },
+    "03_reference_solution/src/style.css": {
+      "sha256": "d597a83920129b4a939a4562105e0dee77548d8cae4056a7fccb5421b8764ee0",
+      "bytes": 17405
+    },
+    "03_reference_solution/tsconfig.json": {
+      "sha256": "316ad6045d0a470217b3d024b6ed5fcbae70f6f1139358ba50af9b4ef67e509c",
+      "bytes": 499
+    },
+    "03_reference_solution/vite.config.ts": {
+      "sha256": "12f86240d00c52263c7e7eb234bbefd8934f5762930395ce2427135befca8f8e",
+      "bytes": 237
+    },
+    "04_acceptance/agent_playtest_guide.md": {
+      "sha256": "c2bbd57f5aba218a63f6db24aca975e2fada54796894213ccbe0984176572e40",
+      "bytes": 8653
+    },
+    "04_acceptance/check_uniqueness.mjs": {
+      "sha256": "4ea4b6804bb71b5341d84289a49f0c815334d093fff484eb548b8878376199a9",
+      "bytes": 8571
+    },
+    "04_acceptance/requirement_traceability.json": {
+      "sha256": "99d72670598d88b5a1be0812739e850be4b71b1a1289e72eaca0713add29b0d4",
+      "bytes": 9930
+    },
+    "04_acceptance/rubric.json": {
+      "sha256": "45977b0517ff0867c39587a75097068c46554f4eec04552f84d63fae1fe2cc11",
+      "bytes": 9171
+    },
+    "04_acceptance/verify_e2e_playwright.mjs": {
+      "sha256": "7fd15937b2e6bec0296d9c019c72804d589a5e24de141fcec6af2056a048512d",
+      "bytes": 26443
+    },
+    "04_acceptance/verify_engine.mjs": {
+      "sha256": "fe83ba40819fb843ea7f78ba7fe191d6906f4d51e88d58622526c39790a1b16d",
+      "bytes": 32571
+    },
+    "docs/screenshots/01_hex_elemental_chain_1440x900.png": {
+      "sha256": "7adbff78a8bd56c97efcd3eba6b942385fd589d57d1741573822a071c016dc04",
+      "bytes": 540730
+    },
+    "docs/screenshots/02_boss_phase2_encounter_1440x900.png": {
+      "sha256": "ce40610a239feee0c6d6e17a79eca26661f3ef60d2cd2465ba3cbbda341369d9",
+      "bytes": 598778
+    },
+    "LICENSES_AND_RIGHTS.md": {
+      "sha256": "30b3d8ff078e395ea1f13879a384f0267ff988617ff71ed7188a2d14c62f9a60",
+      "bytes": 4368
+    },
+    "README.md": {
+      "sha256": "2d39800e6d91d893163ae955bf9158566f9ce56e4b419ec1614349b48a5aa387",
+      "bytes": 2376
+    }
+  }
+}

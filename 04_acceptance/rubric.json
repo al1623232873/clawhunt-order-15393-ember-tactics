@@ -1,0 +1,180 @@
+{
+  "schema_version": "clawhunt-rubric-v1",
+  "order_id": "15393",
+  "title": "灰烬方阵 EmberTactics",
+  "track": "B2 浏览器原生 Canvas/WebGL",
+  "scene": "回合制 RPG",
+  "difficulty": "专家",
+  "scoring_mode": "binary_all_pass",
+  "total_criteria": 24,
+  "criteria": [
+    {
+      "req_id": "REQ-01",
+      "category": "build_and_data",
+      "title": "Clean Starter & Reference Builds + JSON Data Parity",
+      "verifier": "npm run build + verify_engine.mjs#engine_01_data_parity",
+      "threshold": "Both 02_starter_project and 03_reference_solution pass tsc --noEmit && vite build with exit 0; classes.json & encounters.json match engine constants 100%."
+    },
+    {
+      "req_id": "REQ-02",
+      "category": "engine_core",
+      "title": "Pointy-Top Axial Hex Geometry & Cube Rounding",
+      "verifier": "verify_engine.mjs#engine_02_hex_axial",
+      "threshold": "All 117 odd-r tiles round-trip offset<->axial and hex<->pixel cleanly; radius-1=7, radius-2=19, ring-2=12, 6 deterministic neighbor directions."
+    },
+    {
+      "req_id": "REQ-03",
+      "category": "engine_core",
+      "title": "Hex A* Pathfinding with Terrain Costs & Unit Blocking",
+      "verifier": "verify_engine.mjs#engine_03_astar_terrain",
+      "threshold": "Costs plain/moss=1, brush=2, rubble=3, water=+1, walls impassable, living units block; brush+water=4 exceeds move=3; deterministic tie-breaking."
+    },
+    {
+      "req_id": "REQ-04",
+      "category": "engine_core",
+      "title": "ATB Speed Turn Timeline & Turn Gauge Costs",
+      "verifier": "verify_engine.mjs#engine_04_atb_timeline",
+      "threshold": "Opening order matches Ranger@T8 -> Pyromancer@T10 -> Cinder Archer@T10 -> Ironclad@T12 -> Ash Grunt@T13; gauge costs exactly 100 (act), 80 (move-only), 60 (pass)."
+    },
+    {
+      "req_id": "REQ-05",
+      "category": "combat_systems",
+      "title": "Three Playable Hero Classes & Twelve Active Skills",
+      "verifier": "verify_engine.mjs#engine_05_06_classes_cooldowns",
+      "threshold": "Ironclad Guardian, Pyromancer, and Gale Ranger match spec stats with 4 distinct resolvable skills each (12 total)."
+    },
+    {
+      "req_id": "REQ-06",
+      "category": "combat_systems",
+      "title": "Turn Structure & Cooldown Lifecycle",
+      "verifier": "verify_engine.mjs#engine_05_06_classes_cooldowns",
+      "threshold": "1 move + 1 skill in either order auto-ends turn; cooldown decrements at turn start and strictly rejects premature casts."
+    },
+    {
+      "req_id": "REQ-07",
+      "category": "combat_systems",
+      "title": "Damage Formula, Resistances, Shield Absorption & True Damage",
+      "verifier": "verify_engine.mjs#engine_07_damage_shield",
+      "threshold": "Ember Bolt vs Grunt=14, Fireball vs Grunt=21, Bulwark 35-pt shield absorbs regular attacks before HP, Burning true damage bypasses shield."
+    },
+    {
+      "req_id": "REQ-08",
+      "category": "determinism",
+      "title": "Zero Math.random & Seeded PRNG Determinism",
+      "verifier": "verify_engine.mjs#engine_08_09_pure_determinism",
+      "threshold": "0 occurrences of Math.random in src/engine/; identical seed produces identical stateHash."
+    },
+    {
+      "req_id": "REQ-09",
+      "category": "determinism",
+      "title": "Pure Decoupled Engine & JSON Round-Trip Serialization",
+      "verifier": "verify_engine.mjs#engine_08_09_pure_determinism",
+      "threshold": "0 DOM/window/document/timer references in src/engine/; JSON clone mid-battle produces identical final stateHash."
+    },
+    {
+      "req_id": "REQ-10",
+      "category": "determinism",
+      "title": "Strict Illegal Command Rejection with Zero Side Effects",
+      "verifier": "verify_engine.mjs#engine_10_12_illegal_and_log",
+      "threshold": "Out-of-turn, unreachable move, and unknown/cooldown skill commands return ok=false leaving state JSON byte-identical."
+    },
+    {
+      "req_id": "REQ-11",
+      "category": "observability",
+      "title": "Deeply-Frozen Read-Only Browser Probe window.__RPG_STATE__",
+      "verifier": "verify_e2e_playwright.mjs#e2e_11_readonly_probe",
+      "threshold": "All 18 required probe fields present; Object.isFrozen on root & nested unit records; strict-mode mutations blocked with live state unchanged."
+    },
+    {
+      "req_id": "REQ-12",
+      "category": "observability",
+      "title": "Structured Combat Events & Bilingual Combat Log",
+      "verifier": "verify_engine.mjs#engine_10_12_illegal_and_log",
+      "threshold": "Valid commands emit typed GameEvent[] and append sequential bilingual entries to state.log."
+    },
+    {
+      "req_id": "REQ-13",
+      "category": "elemental_boss",
+      "title": "Four-Element Terrain Chain Reactions",
+      "verifier": "verify_engine.mjs#engine_13_elemental_reactions",
+      "threshold": "Oil+Fire flood-fills connected oil & inflicts 15% maxHP burn DoT; Water+Lightning splashes all non-immune units <=2 hexes at 0.6xATK; Water+Fire creates Steam Fog with -0.35 accuracy."
+    },
+    {
+      "req_id": "REQ-14",
+      "category": "elemental_boss",
+      "title": "Stackable Status Effects & Turn-Start Ordering",
+      "verifier": "verify_engine.mjs#engine_14_statuses_stacks",
+      "threshold": "Empowered caps at 3 (+60% dmg), Slowed caps at 2 (-4 SPD/-2 MOV), Stunned skips next turn and deducts 100 gauge."
+    },
+    {
+      "req_id": "REQ-15",
+      "category": "elemental_boss",
+      "title": "Deterministic Tactical Enemy & Auto-Battle AI",
+      "verifier": "verify_engine.mjs#engine_15_tactical_ai",
+      "threshold": "Zero randomness in planTurn(), triggers elemental setups, avoids fire hazards, worst-case planning latency < 50ms/turn."
+    },
+    {
+      "req_id": "REQ-16",
+      "category": "elemental_boss",
+      "title": "Two-Phase Elemental Lord Boss Transition",
+      "verifier": "verify_engine.mjs#engine_16_boss_two_phase",
+      "threshold": "At <=50% HP (180), Varkhos swaps to Phase 2 kit, resets CDs, +2 SPD, MOV 3, fire 1.5x/lightning 0x, cleanses debuffs, gains 60 shield, floods ring-2, summons 2 Tide Wisps."
+    },
+    {
+      "req_id": "REQ-17",
+      "category": "elemental_boss",
+      "title": "Three-Encounter Outcomes & Bit-Exact Command Replay",
+      "verifier": "verify_engine.mjs#engine_17_outcomes_and_replay",
+      "threshold": "Rout victory, Boss-kill victory, hero-wipe defeat, and turn-limit defeat all verified; replayCommands matches original stateHash across all 3 encounters; divergent replay throws."
+    },
+    {
+      "req_id": "REQ-18",
+      "category": "visual_audio",
+      "title": "Zero External Assets, Inline SVG Favicon, Procedural Icons & Web Audio SFX",
+      "verifier": "verify_e2e_playwright.mjs#e2e_18_zero_external_audio_svg",
+      "threshold": "0 external network requests, inline data:image/svg+xml favicon, 0 <img> tags, >=8 inline SVGs, Web Audio unlocks on user gesture with played > 0."
+    },
+    {
+      "req_id": "REQ-19",
+      "category": "visual_audio",
+      "title": "Tactical HUD Completeness & Responsive Zero-Overflow Layout",
+      "verifier": "verify_e2e_playwright.mjs#e2e_19_hud_and_layout",
+      "threshold": "nonBgRatio >= 0.08, nonBlackRatio >= 0.25, >=6 timeline items, 4 skill slots, action visual diff >= 3%, 0 horizontal overflow at 1440x900 and 768x1024."
+    },
+    {
+      "req_id": "REQ-20",
+      "category": "controls",
+      "title": "Full Keyboard Controls & In-App Replay Parity",
+      "verifier": "verify_e2e_playwright.mjs#e2e_20_keyboard_controls",
+      "threshold": "1-4 skill select, Arrow cursor move, Tab cycle, Enter cast, Esc close/cancel, E end turn, M mute, R restart, H help modal, and UI Replay hash match all PASS."
+    },
+    {
+      "req_id": "REQ-21",
+      "category": "controls",
+      "title": "Mouse Precision Hex Targeting & Live Elemental Chain Combo",
+      "verifier": "verify_e2e_playwright.mjs#e2e_21_scripted_chain",
+      "threshold": "Scripted Move -> Oil Flask -> Fireball Burn Chain -> Water+Lightning 2-Hex Splash succeeds via real mouse/keyboard inputs, updates combat log, and produces screenshot diff >= 3%."
+    },
+    {
+      "req_id": "REQ-22",
+      "category": "controls",
+      "title": "URL Query Flags & Headless Auto-Battle Boss Clear",
+      "verifier": "verify_e2e_playwright.mjs#e2e_22_boss_url_auto_victory",
+      "threshold": "?encounter=3&seed=18&auto=1&fast=1 triggers Boss Phase 2 HUD bar, finishes with outcome=victory and visible Victory modal, visual diff >= 5%."
+    },
+    {
+      "req_id": "REQ-23",
+      "category": "performance",
+      "title": "Zero Console/Page/HTTP Errors & 60 FPS Render Budget",
+      "verifier": "verify_e2e_playwright.mjs#e2e_23_perf_and_zero_errors",
+      "threshold": "0 console errors, 0 uncaught pageerrors, 0 HTTP >= 400 responses, 60-frame steady-state avgFrameMs <= 16.7ms."
+    },
+    {
+      "req_id": "REQ-24",
+      "category": "balance",
+      "title": "30-Seed Escalating Balance Envelope & Negative Control",
+      "verifier": "verify_engine.mjs#engine_24_balance_envelope",
+      "threshold": "Auto-battle win rates across seeds 1..30: Enc 1 >= 90%, Enc 2 >= 90%, Enc 3 in [60%, 90%]; >=1 reaction per win; hero-pass policy loses 100%."
+    }
+  ]
+}

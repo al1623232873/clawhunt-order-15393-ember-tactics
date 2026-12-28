@@ -1,0 +1,225 @@
+{
+  "schemaVersion": "1.0.0",
+  "terrainLegend": {
+    ".": {
+      "base": "plain",
+      "surface": "none"
+    },
+    ",": {
+      "base": "moss",
+      "surface": "none"
+    },
+    "b": {
+      "base": "brush",
+      "surface": "none"
+    },
+    "r": {
+      "base": "rubble",
+      "surface": "none"
+    },
+    "#": {
+      "base": "wall",
+      "surface": "none"
+    },
+    "o": {
+      "base": "plain",
+      "surface": "oil"
+    },
+    "w": {
+      "base": "plain",
+      "surface": "water"
+    }
+  },
+  "baseMoveCost": {
+    "plain": 1,
+    "moss": 1,
+    "brush": 2,
+    "rubble": 3,
+    "wall": null,
+    "waterSurfaceExtra": 1
+  },
+  "encounters": [
+    {
+      "id": "cinder-outskirts",
+      "index": 1,
+      "name": "Cinder Outskirts",
+      "nameZh": "余烬外郭",
+      "intro": "An oil trail snakes toward the Ash Legion vanguard. Flask it, light it, then finish them at the marsh.",
+      "map": [
+        ".,..b....#.,.",
+        "..b......ww..",
+        ".,...r..www..",
+        "....,o.b..,..",
+        "....ooo......",
+        "..b..o...,.b.",
+        ".,....ww.....",
+        "..r..b...ww.,",
+        ".......#..www"
+      ],
+      "heroes": [
+        {
+          "type": "pyromancer",
+          "col": 2,
+          "row": 3
+        },
+        {
+          "type": "ironclad",
+          "col": 3,
+          "row": 4
+        },
+        {
+          "type": "ranger",
+          "col": 2,
+          "row": 5
+        }
+      ],
+      "enemies": [
+        {
+          "type": "ash_grunt",
+          "col": 8,
+          "row": 3
+        },
+        {
+          "type": "ash_grunt",
+          "col": 8,
+          "row": 5
+        },
+        {
+          "type": "cinder_archer",
+          "col": 10,
+          "row": 4
+        }
+      ],
+      "victory": "rout",
+      "turnLimit": 30
+    },
+    {
+      "id": "drowned-foundry",
+      "index": 2,
+      "name": "Drowned Foundry",
+      "nameZh": "沉没铸厂",
+      "intro": "Flooded channels split the foundry floor; oil vats leak on the far bank. A Rust Hexer primes you for the archers.",
+      "map": [
+        "..#..www..#..",
+        ".b...ww.o..,.",
+        "....r.w.oo...",
+        "..,...w..o.b.",
+        ".....ww......",
+        "..b...w.o..r.",
+        "....r.w.oo...",
+        ".,...ww..o.,.",
+        "..#..www..#.."
+      ],
+      "heroes": [
+        {
+          "type": "pyromancer",
+          "col": 1,
+          "row": 3
+        },
+        {
+          "type": "ironclad",
+          "col": 2,
+          "row": 4
+        },
+        {
+          "type": "ranger",
+          "col": 1,
+          "row": 5
+        }
+      ],
+      "enemies": [
+        {
+          "type": "bog_brute",
+          "col": 8,
+          "row": 4
+        },
+        {
+          "type": "rust_hexer",
+          "col": 10,
+          "row": 2
+        },
+        {
+          "type": "cinder_archer",
+          "col": 11,
+          "row": 6
+        },
+        {
+          "type": "ash_grunt",
+          "col": 9,
+          "row": 5
+        },
+        {
+          "type": "ash_grunt",
+          "col": 10,
+          "row": 3
+        }
+      ],
+      "victory": "rout",
+      "turnLimit": 35
+    },
+    {
+      "id": "throne-of-embers",
+      "index": 3,
+      "name": "Throne of Embers",
+      "nameZh": "灰烬王座",
+      "intro": "Varkhos, the Elemental Lord, rises from the throne. At half health he sheds his ember crown and calls the storm tide.",
+      "map": [
+        "...#.....#...",
+        ".b...o.o.....",
+        "....o...,..b.",
+        "..#..,.r...#.",
+        "......o......",
+        "..#..,.r...#.",
+        "....o...,..b.",
+        ".b...o.o.....",
+        "...#.....#..."
+      ],
+      "heroes": [
+        {
+          "type": "pyromancer",
+          "col": 1,
+          "row": 3
+        },
+        {
+          "type": "ironclad",
+          "col": 2,
+          "row": 4
+        },
+        {
+          "type": "ranger",
+          "col": 1,
+          "row": 5
+        }
+      ],
+      "enemies": [
+        {
+          "type": "ember_lord",
+          "col": 9,
+          "row": 4
+        },
+        {
+          "type": "ash_grunt",
+          "col": 8,
+          "row": 2
+        },
+        {
+          "type": "ash_grunt",
+          "col": 8,
+          "row": 6
+        }
+      ],
+      "victory": "boss",
+      "turnLimit": 45,
+      "summonPoints": [
+        [
+          11,
+          2
+        ],
+        [
+          11,
+          6
+        ]
+      ]
+    }
+  ]
+}

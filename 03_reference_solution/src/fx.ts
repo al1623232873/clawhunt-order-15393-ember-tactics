@@ -5,9 +5,10 @@
  * Uses its own LCG for cosmetic jitter so the engine RNG stream is never touched.
  */
 import * as E from './engine/index.ts';
-import type { BattleState, GameEvent, Hex, Surface } from './engine/index.ts';
+import type { BattleState, GameEvent, Hex, Status, Surface } from './engine/index.ts';
 import { ELEMENT_COLORS, STATUS_COLORS } from './icons.ts';
 import type { Sfx } from './audio.ts';
+import { reasonZh } from './i18n.ts';
 
 export interface DisplayUnit {
   id: string;
@@ -15,11 +16,15 @@ export interface DisplayUnit {
   wy: number;
   hp: number;
   shield: number;
+  shieldTurns: number;
   alpha: number;
   flash: number;
   flashColor: string;
   offX: number;
   offY: number;
+  /** Statuses / boss phase as shown on screen; they follow the animation, not the engine. */
+  statuses: Status[];
+  phase: number;
 }
 
 export interface Floater {
@@ -93,6 +98,12 @@ export class Fx {
   banners: Banner[] = [];
   tileFlash = new Map<string, { color: string; age: number; life: number }>();
   shake = 0;
+  /** Hexes still crackling after an Electrify, keyed to the clock tick when they go quiet. */
+  charged = new Map<string, number>();
+  /** Full-screen colour wash (boss phase change). */
+  tint: { color: string; age: number; life: number } | null = null;
+  /** Set whenever a queued task starts, so the HUD can follow the animation. */
+  changed = false;
   tasks: Task[] = [];
   speed = 1;
   seed = 0x2468ace;
@@ -124,6 +135,9 @@ export class Fx {
     this.banners = [];
     this.tasks = [];
     this.tileFlash.clear();
+    this.charged.clear();
+    this.tint = null;
+    this.shake = 0;
     this.sync(state);
   }
 
@@ -133,18 +147,26 @@ export class Fx {
       let d = this.units.get(u.id);
       const p = world(u);
       if (!d) {
-        d = { id: u.id, wx: p.x, wy: p.y, hp: u.hp, shield: u.shield, alpha: u.alive ? 1 : 0, flash: 0, flashColor: '#fff', offX: 0, offY: 0 };
+        d = { id: u.id, wx: p.x, wy: p.y, hp: u.hp, shield: u.shield, shieldTurns: u.shieldTurns, alpha: u.alive ? 1 : 0, flash: 0, flashColor: '#fff', offX: 0, offY: 0, statuses: [], phase: u.phase };
         this.units.set(u.id, d);
       }
       d.wx = p.x;
       d.wy = p.y;
       d.hp = u.hp;
       d.shield = u.shield;
+      d.shieldTurns = u.shieldTurns;
       d.alpha = u.alive ? 1 : 0;
       d.offX = 0;
       d.offY = 0;
+      d.statuses = u.statuses.map((s) => ({ ...s }));
+      d.phase = u.phase;
     }
-    for (const k in state.tiles) this.surfaces.set(k, state.tiles[k].surface);
+    this.charged.clear();
+    for (const k in state.tiles) {
+      const t = state.tiles[k];
+      this.surfaces.set(k, t.surface);
+      if (t.electrifiedUntil > state.clock) this.charged.set(k, t.electrifiedUntil);
+    }
   }
 
   private add(dur: number, t: Omit<Task, 'dur' | 'elapsed' | 'started'>): void {
@@ -152,7 +174,12 @@ export class Fx {
   }
 
   float(h: { x: number; y: number }, text: string, color: string, size = 1, life = 1100): void {
-    this.floaters.push({ wx: h.x + (this.rand() - 0.5) * 0.3, wy: h.y - 0.4, text, color, age: 0, life, size });
+    // Stack above labels that just appeared on the same unit instead of printing over them.
+    let wy = h.y - 0.4;
+    for (const f of this.floaters) {
+      if (f.age < 650 && Math.abs(f.wx - h.x) < 0.8 && Math.abs(f.wy - wy) < 0.38) wy = f.wy - 0.4;
+    }
+    this.floaters.push({ wx: h.x, wy, text, color, age: 0, life, size });
   }
 
   burstParticles(c: { x: number; y: number }, n: number, color: string, kind: Particle['kind'], speed = 1.6): void {
@@ -174,8 +201,9 @@ export class Fx {
     if (this.particles.length > 600) this.particles.splice(0, this.particles.length - 600);
   }
 
-  banner(text: string, sub: string, color: string, big = false, life = 1600): void {
-    this.banners.push({ text, sub, color, age: 0, life: life / Math.max(1, this.speed * 0.6), big });
+  banner(text: string, sub: string, color: string, big = false, life = 1200): void {
+    // 1.2 s at 1x, 0.3 s with fast=1 (v3 §2).
+    this.banners.push({ text, sub, color, age: 0, life: life / Math.min(4, this.speed), big });
     if (this.banners.length > 3) this.banners.shift();
   }
 
@@ -330,6 +358,7 @@ export class Fx {
             const du = this.units.get(ev.unitId);
             if (!du) return;
             du.shield = ev.amount;
+            du.shieldTurns = ev.turns;
             this.float({ x: du.wx, y: du.wy - 0.1 }, `🛡 ${ev.amount}`, '#9fe8ff', 0.95);
             this.burstParticles({ x: du.wx, y: du.wy }, 8, '#9fe8ff', 'spark', 1);
             this.sfx.play('shield');
@@ -338,13 +367,24 @@ export class Fx {
         break;
       case 'status': {
         const def = E.STATUS_DEFS[ev.status];
+        const turns = E.getUnit(state, ev.unitId)?.statuses.find((s) => s.id === ev.status)?.turns ?? 1;
         this.add(50, {
-          start: () => this.float(this.unitWorld(ev.unitId), `${def.nameZh}${def.maxStacks > 1 ? '×' + ev.stacks : ''}`, STATUS_COLORS[ev.status], 0.8),
+          start: () => {
+            const du = this.units.get(ev.unitId);
+            if (du) du.statuses = [...du.statuses.filter((s) => s.id !== ev.status), { id: ev.status, stacks: ev.stacks, turns }];
+            this.float(this.unitWorld(ev.unitId), `${def.nameZh}${def.maxStacks > 1 ? '×' + ev.stacks : ''}`, STATUS_COLORS[ev.status], 0.8);
+          },
         });
         break;
       }
       case 'cleanse':
-        this.add(40, { start: () => this.float(this.unitWorld(ev.unitId), `✓ ${E.STATUS_DEFS[ev.status].nameZh}`, '#bfffd0', 0.8) });
+        this.add(40, {
+          start: () => {
+            const du = this.units.get(ev.unitId);
+            if (du) du.statuses = du.statuses.filter((s) => s.id !== ev.status);
+            this.float(this.unitWorld(ev.unitId), `✓ ${E.STATUS_DEFS[ev.status].nameZh}`, '#bfffd0', 0.8);
+          },
+        });
         break;
       case 'stunned':
         this.add(380, {
@@ -373,7 +413,7 @@ export class Fx {
           const ordered = [...tiles].sort((a, b) => E.hexDistance(a, ev.origin) - E.hexDistance(b, ev.origin));
           this.add(320 + ordered.length * 35, {
             start: () => {
-              this.banner(`🔥 连锁燃烧 CHAIN IGNITION ×${tiles.length}`, `油+火 Oil + Fire → Burning · ${ev.units.length} ablaze`, '#ff8a3a');
+              this.banner(`🔥 连锁燃烧 CHAIN IGNITION ×${tiles.length}`, `油+火：${ev.units.length} 个单位着火，每次行动前掉 15% 生命`, '#ff8a3a');
               this.sfx.play('ignite');
               this.shake = Math.max(this.shake, 6);
             },
@@ -393,10 +433,14 @@ export class Fx {
           const targets = ev.units.map((id) => this.unitWorld(id));
           this.add(560, {
             start: () => {
-              this.banner(`⚡ 感电扩散 ELECTRIFIED ×${ev.units.length}`, '水+雷 Water + Lightning → splash within 2 hexes', '#ffe14d');
+              this.banner(`⚡ 感电扩散 ELECTRIFIED ×${ev.units.length}`, '水+雷：水会导电，2 格内敌我都触电、变慢（放雷的人除外）', '#ffe14d');
               this.sfx.play('zap');
               this.shake = Math.max(this.shake, 7);
-              for (const h of tiles) this.tileFlash.set(E.hexKey(h), { color: '#fff59a', age: 0, life: 700 });
+              for (const h of tiles) {
+                const k = E.hexKey(h);
+                this.tileFlash.set(k, { color: '#fff59a', age: 0, life: 700 });
+                this.charged.set(k, E.tileAt(state, h)?.electrifiedUntil ?? -1);
+              }
               for (const t of targets) this.arcs.push({ points: this.jagged(origin, t), age: 0, life: 520, color: '#fff7a8' });
               this.burstParticles(origin, 18, '#fff59a', 'spark', 2.2);
             },
@@ -404,7 +448,7 @@ export class Fx {
         } else {
           this.add(380, {
             start: () => {
-              this.banner(`♨ 蒸汽迷雾 STEAM FOG ×${tiles.length}`, '水+火 Water + Fire → −35% accuracy', '#e8f4ff');
+              this.banner(`♨ 蒸汽迷雾 STEAM FOG ×${tiles.length}`, '水+火：起雾了，雾里命中率 −35%', '#e8f4ff');
               this.sfx.play('steam');
               for (const h of tiles) {
                 this.surfaces.set(E.hexKey(h), 'steam');
@@ -435,11 +479,14 @@ export class Fx {
         const u = E.getUnit(state, ev.unitId);
         this.add(1500, {
           start: () => {
-            this.banner('☄ 第二阶段 PHASE 2', u ? `${u.nameZh} ${u.name} — storm shield & flood` : 'The Elemental Lord transforms', '#6fd3ff', true, 2600);
+            this.banner('☄ 第二阶段 PHASE 2', u ? `${u.nameZh} · 风暴护盾与洪潮` : '元素领主蜕变', '#6fd3ff', true);
+            this.tint = { color: '64,170,255', age: 0, life: 1500 / Math.min(4, this.speed) };
             this.sfx.play('phase');
             this.shake = 14;
             const du = this.units.get(ev.unitId);
             if (du) {
+              du.phase = 2;
+              du.statuses = du.statuses.filter((s) => !E.STATUS_DEFS[s.id].debuff);
               du.flash = 1;
               du.flashColor = '#6fd3ff';
               this.burstParticles({ x: du.wx, y: du.wy }, 40, '#8fe3ff', 'spark', 3);
@@ -453,7 +500,7 @@ export class Fx {
           const u = E.getUnit(state, id);
           if (u && !this.units.has(id)) {
             const p = world(u);
-            this.units.set(id, { id, wx: p.x, wy: p.y, hp: u.maxHp, shield: 0, alpha: 0, flash: 0, flashColor: '#fff', offX: 0, offY: 0 });
+            this.units.set(id, { id, wx: p.x, wy: p.y, hp: u.maxHp, shield: 0, shieldTurns: 0, alpha: 0, flash: 0, flashColor: '#fff', offX: 0, offY: 0, statuses: [], phase: u.phase });
           }
         }
         this.add(450, {
@@ -476,7 +523,7 @@ export class Fx {
         this.add(250, {
           start: () => {
             this.sfx.play(ev.outcome === 'victory' ? 'victory' : 'defeat');
-            this.banner(ev.outcome === 'victory' ? '🏆 胜利 VICTORY' : '💀 失败 DEFEAT', ev.reason, ev.outcome === 'victory' ? '#ffd76a' : '#ff6a6a', true, 2400);
+            this.banner(ev.outcome === 'victory' ? '🏆 胜利 VICTORY' : '💀 失败 DEFEAT', reasonZh(ev.reason), ev.outcome === 'victory' ? '#ffd76a' : '#ff6a6a', true);
           },
         });
         break;
@@ -504,6 +551,7 @@ export class Fx {
       const t = this.tasks[0];
       if (!t.started) {
         t.started = true;
+        this.changed = true;
         t.start?.();
       }
       const need = t.dur - t.elapsed;
@@ -546,6 +594,10 @@ export class Fx {
     }
     for (const d of this.units.values()) d.flash = Math.max(0, d.flash - s * 3);
     this.shake = Math.max(0, this.shake - s * 30);
+    if (this.tint) {
+      this.tint.age += dtMs;
+      if (this.tint.age >= this.tint.life) this.tint = null;
+    }
     return finished;
   }
 

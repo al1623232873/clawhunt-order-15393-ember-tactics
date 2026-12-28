@@ -180,7 +180,7 @@ export const ENEMY_TYPES: Record<string, UnitTemplate> = {
     maxHp: 120, atk: 17, def: 4, speed: 7, move: 2, color: '#5f8f7a', skills: ['bog_slam'], resist: { fire: 0.5, lightning: 1.25 },
   },
   tide_wisp: {
-    id: 'tide_wisp', name: 'Tide Wisp', nameZh: '潮汐精魂', role: 'Summon / lightning',
+    id: 'tide_wisp', name: 'Tide Wisp', nameZh: '潮汐精魂', role: 'Summon / water (lightning-immune)',
     maxHp: 42, atk: 11, def: 0, speed: 12, move: 4, color: '#6fd3ff', skills: ['brine_bolt'], resist: { lightning: 0 },
   },
   ember_lord: {

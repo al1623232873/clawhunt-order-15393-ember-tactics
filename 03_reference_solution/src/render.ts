@@ -4,7 +4,7 @@
  */
 import * as E from './engine/index.ts';
 import type { BattleState, Hex, Tile, Unit } from './engine/index.ts';
-import { ELEMENT_COLORS, STATUS_COLORS, STATUS_GLYPH, UNIT_GLYPH, drawGlyph } from './icons.ts';
+import { STATUS_COLORS, STATUS_GLYPH, UNIT_GLYPH, drawGlyph } from './icons.ts';
 import type { Fx } from './fx.ts';
 
 const SQRT3 = Math.sqrt(3);
@@ -16,6 +16,11 @@ const TERRAIN_FILL: Record<string, [string, string]> = {
   wall: ['#1d1c22', '#2a2830'],
 };
 
+export interface Forecast {
+  text: string;
+  color: string;
+}
+
 export interface RenderView {
   state: BattleState;
   fx: Fx;
@@ -26,7 +31,14 @@ export interface RenderView {
   aoeColor: string;
   friendlyFireIds: Set<string>;
   path: Hex[];
+  /** Movement cost label for the hovered path, and whether that path crosses fire. */
+  pathLabel: string;
+  pathBurns: boolean;
+  /** Predicted outcome per affected unit while aiming. */
+  forecast: Map<string, Forecast>;
   cursor: Hex | null;
+  /** The hex the lesson asks for. */
+  hint: Hex | null;
   hoverId: string | null;
   time: number;
 }
@@ -55,11 +67,19 @@ export class Renderer {
     this.terrain = document.createElement('canvas');
   }
 
-  layout(state: BattleState): void {
+  /** Lays the board out again once the space it is shown in has changed, so that a click always lands on the hex one sees. */
+  fit(state: BattleState, lessonRoom: boolean): void {
+    const { clientWidth, clientHeight } = this.canvas;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (Math.abs(clientWidth - this.w) > 1 || Math.abs(clientHeight - this.h) > 1 || dpr !== this.dpr) this.layout(state, lessonRoom);
+  }
+
+  /** `lessonRoom` leaves space for the tutorial panel. */
+  layout(state: BattleState, lessonRoom = false): void {
     const rect = this.canvas.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.max(200, Math.floor(rect.width));
-    const h = Math.max(200, Math.floor(rect.height));
+    const w = Math.max(1, Math.floor(rect.width));
+    const h = Math.max(1, Math.floor(rect.height));
     const tiles = Object.values(state.tiles);
     let minX = Infinity;
     let maxX = -Infinity;
@@ -72,10 +92,13 @@ export class Renderer {
       minY = Math.min(minY, p.y - 1);
       maxY = Math.max(maxY, p.y + 1);
     }
-    const size = Math.max(12, Math.min((w - 36) / (maxX - minX), (h - 70) / (maxY - minY)));
+    // Keep the board clear of the boss bar and the lesson (top) and the mode banner (bottom).
+    const top = 16 + (state.victory === 'boss' ? 46 : 0) + (lessonRoom ? 82 : 0);
+    const bottom = 46;
+    const size = Math.max(12, Math.min((w - 36) / (maxX - minX), (h - top - bottom) / (maxY - minY)));
     const ox = (w - (maxX - minX) * size) / 2 - minX * size;
-    const oy = (h - (maxY - minY) * size) / 2 - minY * size + 14;
-    const key = `${w}x${h}@${dpr}:${state.encounterId}:${tiles.map((t) => t.base).join('')}`;
+    const oy = top + (h - top - bottom - (maxY - minY) * size) / 2 - minY * size;
+    const key = `${w}x${h}@${dpr}+${top}:${state.encounterId}:${tiles.map((t) => t.base).join('')}`;
     if (w !== this.w || h !== this.h || dpr !== this.dpr) {
       this.canvas.width = Math.floor(w * dpr);
       this.canvas.height = Math.floor(h * dpr);
@@ -264,7 +287,7 @@ export class Renderer {
     const x = base.x;
     const y = base.y - s * 0.08 + bob;
     const tpl = E.HERO_CLASSES[u.type] ?? E.ENEMY_TYPES[u.type];
-    const color = u.isBoss && u.phase === 2 ? '#6fd3ff' : tpl?.color ?? '#ccc';
+    const color = u.isBoss && d.phase === 2 ? '#6fd3ff' : tpl?.color ?? '#ccc';
     ctx.save();
     ctx.globalAlpha = d.alpha;
     // shadow
@@ -276,7 +299,7 @@ export class Renderer {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const aura = ctx.createRadialGradient(x, y, R * 0.6, x, y, R * 1.6);
-      aura.addColorStop(0, u.phase === 2 ? 'rgba(80,190,255,0.45)' : 'rgba(255,90,40,0.45)');
+      aura.addColorStop(0, d.phase === 2 ? 'rgba(80,190,255,0.45)' : 'rgba(255,90,40,0.45)');
       aura.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = aura;
       ctx.beginPath();
@@ -340,14 +363,32 @@ export class Renderer {
     ctx.fillRect(bx, by, bw * ratio, bh);
     if (d.shield > 0) {
       ctx.fillStyle = 'rgba(140,225,255,0.9)';
-      ctx.fillRect(bx, by - 3, bw * Math.min(1, d.shield / u.maxHp) * 2, 2.5);
+      ctx.fillRect(bx, by - 3, bw * Math.min(1, (d.shield / u.maxHp) * 2), 2.5);
     }
-    if (boss && u.phase === 1) {
+    if (boss && d.phase === 1) {
       ctx.fillStyle = '#fff';
       ctx.fillRect(bx + bw * 0.5 - 1, by - 2, 2, bh + 4);
     }
+    if (s >= 24) {
+      ctx.font = `800 ${Math.max(10, Math.round(s * 0.24))}px "Segoe UI", system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+      ctx.strokeText(String(d.hp), x, by + bh / 2);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(String(d.hp), x, by + bh / 2);
+    }
+    const fc = view.forecast.get(u.id);
+    if (fc) {
+      ctx.strokeStyle = fc.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x, y, R + 3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     // statuses
-    const st = u.statuses.slice(0, 5);
+    const st = d.statuses.slice(0, 5);
     const pr = Math.max(5, s * 0.15);
     st.forEach((sv, i) => {
       const px = x - ((st.length - 1) * (pr * 2.2)) / 2 + i * pr * 2.2;
@@ -364,6 +405,41 @@ export class Renderer {
       }
     });
     ctx.restore();
+  }
+
+  private tag(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, color: string): void {
+    const fs = Math.max(11, Math.round(this.size * 0.3));
+    ctx.font = `800 ${fs}px "Segoe UI", system-ui, sans-serif`;
+    const w = ctx.measureText(text).width + 12;
+    const cx = Math.max(w / 2 + 4, Math.min(this.w - w / 2 - 4, x));
+    ctx.fillStyle = 'rgba(10,8,12,0.88)';
+    ctx.fillRect(cx - w / 2, y - fs * 0.75, w, fs * 1.5);
+    ctx.fillStyle = color;
+    ctx.fillText(text, cx, y);
+  }
+
+  /** Pulsing ring and a bouncing arrow: click here. */
+  private drawHint(ctx: CanvasRenderingContext2D, h: Hex, time: number): void {
+    const { x, y } = this.hexCenter(h);
+    const s = this.size;
+    const pulse = 0.5 + 0.5 * Math.sin(time / 160);
+    this.hexPath(ctx, x, y, s * 0.94);
+    ctx.fillStyle = `rgba(255,225,77,${0.12 + 0.22 * pulse})`;
+    ctx.fill();
+    ctx.strokeStyle = `rgba(255,225,77,${0.6 + 0.4 * pulse})`;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    const tip = y - s * (0.72 + 0.16 * pulse);
+    ctx.beginPath();
+    ctx.moveTo(x, tip);
+    ctx.lineTo(x - s * 0.3, tip - s * 0.42);
+    ctx.lineTo(x + s * 0.3, tip - s * 0.42);
+    ctx.closePath();
+    ctx.fillStyle = '#ffe14d';
+    ctx.strokeStyle = '#1a1206';
+    ctx.lineWidth = 2;
+    ctx.fill();
+    ctx.stroke();
   }
 
   draw(view: RenderView): void {
@@ -386,6 +462,20 @@ export class Renderer {
       const t = state.tiles[k];
       const surf = fx.surfaces.get(k) ?? t.surface;
       this.drawSurface(ctx, t, surf, time);
+    }
+    for (const [k, until] of fx.charged) {
+      const t = state.tiles[k];
+      if (!t || until <= state.clock) continue;
+      const { x, y } = this.hexCenter(t);
+      const flicker = Math.sin(time / 45 + t.q * 5.1 + t.r * 2.7);
+      ctx.strokeStyle = `rgba(255,236,120,${0.3 + 0.3 * flicker})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.5, y + flicker * s * 0.18);
+      ctx.lineTo(x - s * 0.15, y - s * 0.16);
+      ctx.lineTo(x + s * 0.08, y + s * 0.18);
+      ctx.lineTo(x + s * 0.5, y - flicker * s * 0.18);
+      ctx.stroke();
     }
     // highlights
     for (const k of view.showReach) {
@@ -431,7 +521,7 @@ export class Renderer {
       ctx.restore();
     }
     if (view.path.length > 1) {
-      ctx.strokeStyle = 'rgba(160,220,255,0.9)';
+      ctx.strokeStyle = view.pathBurns ? 'rgba(255,96,60,0.95)' : 'rgba(160,220,255,0.9)';
       ctx.lineWidth = 3;
       ctx.setLineDash([6, 5]);
       ctx.lineDashOffset = -time / 40;
@@ -454,7 +544,6 @@ export class Renderer {
     // units (y-sorted)
     const units = [...state.units].sort((a, b) => (fx.units.get(a.id)?.wy ?? 0) - (fx.units.get(b.id)?.wy ?? 0));
     for (const u of units) this.drawUnit(ctx, u, view);
-
     // projectiles
     for (const p of fx.projectiles) {
       const t = p.t;
@@ -544,12 +633,32 @@ export class Renderer {
       ctx.fillText(f.text, c.x, c.y);
     }
     ctx.globalAlpha = 1;
+    // aim forecasts and path cost sit above tokens and floating text
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const u of units) {
+      const fc = view.forecast.get(u.id);
+      const d = fx.units.get(u.id);
+      if (!fc || !d) continue;
+      const c = this.toScreen(d.wx, d.wy);
+      this.tag(ctx, c.x, c.y - s * 0.92, fc.text, fc.color);
+    }
+    if (view.hint) this.drawHint(ctx, view.hint, time);
+    if (view.path.length > 1 && view.pathLabel) {
+      const c = this.hexCenter(view.path[view.path.length - 1]);
+      this.tag(ctx, c.x, c.y - s * 0.55, view.pathLabel, view.pathBurns ? '#ff8a6a' : '#bfe6ff');
+    }
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    if (fx.tint) {
+      const k = fx.tint.age / fx.tint.life;
+      ctx.fillStyle = `rgba(${fx.tint.color},${0.55 * Math.sin(Math.PI * Math.min(1, k))})`;
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
     // banners
     fx.banners.forEach((b, i) => {
-      const a = Math.min(1, b.age / 150, (b.life - b.age) / 300);
+      const a = Math.min(1, b.age / (b.life * 0.1), (b.life - b.age) / (b.life * 0.25));
       ctx.globalAlpha = Math.max(0, a);
-      const y = (b.big ? this.h * 0.42 : 40 + i * 58) as number;
+      const y = (b.big ? this.h * 0.42 : this.h * 0.24 + i * 58) as number;
       const fs = b.big ? Math.min(48, this.w / 18) : 22;
       const subFs = Math.round(fs * (b.big ? 0.44 : 0.52));
       ctx.font = `900 ${fs}px "Segoe UI", system-ui, sans-serif`;
@@ -570,6 +679,5 @@ export class Renderer {
       ctx.fillText(b.sub, this.w / 2, y + fs * 0.72);
     });
     ctx.globalAlpha = 1;
-    void ELEMENT_COLORS;
   }
 }

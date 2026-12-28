@@ -4,7 +4,7 @@ This directory is the clean, runnable Vite + TypeScript + HTML5 Canvas 2D skelet
 
 ## Prerequisites
 
-- **Node.js**: `>= 22.18.0` (Node 24.x recommended; supports native TypeScript stripping for running `04_acceptance/verify_engine.mjs`).
+- **Node.js**: `^22.18.0 || >=23.6.0` (Node 24.x recommended; supports native TypeScript stripping for running `04_acceptance/verify_engine.mjs`).
 - **npm**: `>= 10.x`
 - **Browser**: Chromium / Google Chrome (for manual playtesting and headless Playwright acceptance tests).
 
@@ -35,6 +35,17 @@ npm run dev
 
 ## Implementation Roadmap
 
-1. **Pure Combat Engine (`src/engine/`)**: Implement seeded PRNG, axial A* pathfinding with terrain costs, ATB timeline, 4-element terrain reactions (`Oil+Fire`, `Water+Lightning`, `Water+Fire`), stackable buffs/debuffs, shields, enemy tactical AI, 2-phase Boss transition, and deterministic command replay without importing any DOM APIs or `Math.random()`.
+1. **Pure Combat Engine (`src/engine/`)**: Implement seeded PRNG, axial A* pathfinding with terrain costs, ATB timeline, 4-element terrain reactions (`Oil+Fire`, `Water+Lightning`, `Water+Fire`), stackable buffs/debuffs, shields, enemy tactical AI, 2-phase Boss transition, and deterministic command replay without any DOM API or ambient randomness. Export the names listed in `../01_prompt/engine_api_contract.md`; the verifiers rely on nothing else.
 2. **Canvas Presentation & Audio (`src/`)**: Add animated surfaces, skill targeting & AoE previews, floating combat text, lightning arcs, reaction banners, and procedural Web Audio synthesized SFX.
 3. **HUD, Controls & Read-Only Probe**: Wire full keyboard + mouse controls, URL params (`?seed=&encounter=&fast=1&auto=1`), and the read-only `window.__RPG_STATE__` snapshot getter specified in `../01_prompt/v1_hex_combat.md` and `../04_acceptance/agent_playtest_guide.md`.
+
+## Grade Your Implementation
+
+```bash
+cd 03_reference_solution && npm ci && cd ..          # once: provides the browser-test tooling
+cd 02_starter_project && npm run build && cd ..
+node 04_acceptance/verify_engine.mjs --project 02_starter_project
+node 04_acceptance/verify_e2e_playwright.mjs --project 02_starter_project
+```
+
+The untouched starter scores 0/14 on the engine checks.

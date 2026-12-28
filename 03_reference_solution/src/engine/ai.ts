@@ -17,7 +17,7 @@ import {
 } from './battle.ts';
 import { effectiveMove, isFoe, statusStacks, tileAt, getUnit } from './grid.ts';
 import { hexDistance, hexKey, hexNeighbors, hexesWithin, parseHexKey } from './hex.ts';
-import { pathFromReach, reachableTiles } from './pathfinding.ts';
+import { findPath, reachableTiles } from './pathfinding.ts';
 import type { BattleState, Command, GameEvent, Hex, SkillDef, StatusId, Tile, Unit } from './types.ts';
 
 const STATUS_VALUE: Partial<Record<StatusId, number>> = { stunned: 16, weakened: 5, slowed: 4, shocked: 3 };
@@ -185,13 +185,22 @@ function candidateTargets(state: BattleState, u: Unit, skill: SkillDef): Hex[] {
   const foes = foesOf(state, u);
   for (const f of foes) for (const h of hexesWithin(f, skill.radius)) if (inRange(h)) keys.add(hexKey(h));
   if (skill.tile || skill.target === 'area') {
-    const scan = hexesWithin(u, skill.range);
-    for (const h of scan) {
+    // Every aim point whose area touches a reactive tile counts, also when that tile itself is out of range.
+    for (const h of hexesWithin(u, skill.range + skill.radius)) {
       const t = tileAt(state, h);
       if (!t) continue;
-      if (skill.element === 'fire' && t.surface === 'oil') keys.add(hexKey(h));
-      if (skill.element === 'lightning' && t.surface === 'water' && foes.some((f) => hexDistance(f, h) <= ELECTRIFY_RADIUS)) keys.add(hexKey(h));
-      if (skill.element === 'water' && t.surface === 'burning') keys.add(hexKey(h));
+      const reacts =
+        (skill.element === 'fire' && (t.surface === 'oil' || t.surface === 'water')) ||
+        (skill.element === 'lightning' && t.surface === 'water') ||
+        ((skill.element === 'water' || skill.element === 'oil') && t.surface === 'burning');
+      if (!reacts) continue;
+      for (const aim of hexesWithin(h, skill.radius)) if (inRange(aim)) keys.add(hexKey(aim));
+    }
+    // dousing: water skills can put out allies who burn on otherwise dry ground
+    if (skill.surface === 'water') {
+      for (const a of alliesOf(state, u)) {
+        if (statusStacks(a, 'burning') > 0) for (const h of hexesWithin(a, skill.radius)) if (inRange(h)) keys.add(hexKey(h));
+      }
     }
   }
   return [...keys].sort().map(parseHexKey);
@@ -255,7 +264,11 @@ export function planTurn(state: BattleState): TurnPlan | null {
   try {
     for (const [k, info] of reach) {
       const dest = parseHexKey(k);
-      const path = pathFromReach(reach, k);
+      // The previous candidate left the unit on its own tile; routes start where the unit really stands.
+      u.q = origin.q;
+      u.r = origin.r;
+      // Judge the route the move command will really take, not just any route of equal cost.
+      const path = k === hexKey(origin) ? [] : (findPath(state, u, dest, { moverId: u.id, maxCost: effectiveMove(u) })?.path ?? []);
       const crossesFire = path.slice(1).some((h) => tileAt(state, h)?.surface === 'burning');
       u.q = dest.q;
       u.r = dest.r;
@@ -279,22 +292,27 @@ export function planTurn(state: BattleState): TurnPlan | null {
   const commands: Command[] = [];
   if (dest.q !== origin.q || dest.r !== origin.r) commands.push({ t: 'move', unitId: u.id, to: dest });
   if (best.action) commands.push({ t: 'skill', unitId: u.id, skillId: best.action.skillId, target: best.action.target });
-  commands.push({ t: 'end', unitId: u.id });
+  // Moving and acting ends the turn by itself; a surplus `end` would hit the unit's next turn.
+  const moves = turn.hasMoved || commands.some((c) => c.t === 'move');
+  const acts = turn.hasActed || best.action !== null;
+  if (!(moves && acts)) commands.push({ t: 'end', unitId: u.id });
   return { dest, action: best.action, score: best.score, commands };
 }
 
 /** Plans and executes the active unit's whole turn. */
 export function runAiTurn(state: BattleState): GameEvent[] {
   const actor = state.activeId;
+  // A unit can act twice in a row, so a turn is identified by its object, not by the unit id.
+  const turn = state.turn;
   const plan = planTurn(state);
   const events: GameEvent[] = [];
   if (!plan || !actor) return events;
   for (const cmd of plan.commands) {
-    if (state.activeId !== actor) break;
+    if (state.turn !== turn) break;
     const r = applyCommand(state, cmd);
     events.push(...r.events);
   }
-  if (state.activeId === actor && state.outcome === 'ongoing') {
+  if (state.turn === turn && state.outcome === 'ongoing') {
     events.push(...applyCommand(state, { t: 'end', unitId: actor }).events);
   }
   return events;

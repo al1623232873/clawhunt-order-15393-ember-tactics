@@ -12,7 +12,7 @@ All source code, progressive game design prompts, design changelog, playtest tun
 
 - **Zero real production data**: No real customer records, proprietary business internals, personal data (PII), or active credentials/secrets are included.
 - **Zero restricted third-party media**: No copyrighted third-party images, audio files, fonts, or 3D models are embedded or fetched at runtime. Every visual asset (SVG icons, inline SVG favicon, Canvas terrain/FX) and every sound effect (Web Audio oscillators and filtered noise buffers) is procedurally generated via code.
-- **Cross-order uniqueness**: Verified via `04_acceptance/manifest_fingerprint.json` and `04_acceptance/check_uniqueness.mjs` (SHA-256 file inventory bound to Order `15393`, zero unresolved placeholders, zero hash overlap with prior delivered orders).
+- **Cross-order uniqueness**: Verified via `04_acceptance/manifest_fingerprint.json` and `04_acceptance/check_uniqueness.mjs` (SHA-256 file inventory bound to Order `15393`, zero unresolved placeholders). Before delivery the author also compared the inventory with 211 other order folders on the author's machine and found no identical file above 200 bytes. That list is not part of this package; the comparison can be repeated against any list of file hashes with `--registry <file>`, and is reported as `not_checked` without one.
 
 ## 2. Grant of Rights (AI Model Training, Evaluation & Adaptation)
 

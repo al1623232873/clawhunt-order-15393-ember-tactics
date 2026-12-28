@@ -1,7 +1,7 @@
 # 阶段 1 · 六角格战斗内核（Hex Combat Core）
 
 > 订单 #15393《灰烬方阵 EmberTactics》· B2 浏览器原生 Canvas · 回合制 RPG · 专家
-> 起点：`02_starter_project/`（Vite + TypeScript 严格模式，已含 `data/classes.json`、`data/encounters.json` 与空的 `src/engine/`）。
+> 起点：`02_starter_project/`（Vite + TypeScript 严格模式，已含 `data/classes.json`、`data/encounters.json` 与含接口桩 `src/engine/stubs.ts` 的 `src/engine/`）。
 > 本阶段只做**纯逻辑引擎**与最小可视化；元素反应、Boss、HUD 分别在 v2 / v3 推进。
 
 ## 1. 目标
@@ -11,8 +11,9 @@
 ## 2. 硬性架构约束
 
 - 引擎全部位于 `src/engine/`，**禁止**引用 `window`、`document`、`performance`、定时器和 `Math.random`。渲染层只读引擎状态、只通过命令修改它。
-- `BattleState` 必须可 `JSON.stringify` 往返（无 class 实例、无 Map/Set、无函数），以便克隆、哈希、回放。
-- 唯一的状态修改入口：`applyCommand(state, cmd) → { ok, error?, events[] }`。非法命令返回 `ok:false` 且**不得修改**任何字段（含 `rng`）。
+- `BattleState` 必须可 `JSON.stringify` 往返（无 class 实例、无 Map/Set、无函数），以便克隆、哈希、回放。`state.turn` 在每个新回合都是新对象。
+- 唯一的状态修改入口：`applyCommand(state, cmd) → { ok, error?, events[] }`。非法命令返回 `ok:false` 且**不得修改**任何字段（含 `rng`）。缺字段、坐标不是整数的命令同样按非法命令处理，不抛异常。
+- 导出名称与签名以 `engine_api_contract.md` 为准，验收脚本只通过该契约访问你的实现。
 
 ## 3. 六角格坐标（REQ-02）
 
@@ -35,7 +36,7 @@
 - 回合消耗：行动过 −100；只移动 −80；什么都不做直接结束 −60（"等待"有收益但不白给）。
 - `round = floor(clock / 10) + 1`（`TICKS_PER_ROUND = 10`）。
 - 验算：Ranger（spd 13）第 8 tick 就绪（104）；Pyromancer（11）与 Cinder Archer（10）都在第 10 tick 就绪，Pyromancer 以 110 > 100 先手；Ironclad（9）第 12 tick；Ash Grunt（8）第 13 tick。
-- 提供 `predictTimeline(state, n)`：按"每回合 −100"假设预测后 n 个行动者，供 HUD 时间条使用。
+- 提供 `predictTimeline(state, n)`：按"每回合 −100"假设预测含当前行动者在内的 n 个行动者，供 HUD 时间条使用；不模拟未来的状态变化，战斗结束后返回空数组。
 
 ## 6. 三职业与基础技能（REQ-05）
 
@@ -45,12 +46,12 @@
 | Pyromancer 炎术师 | 95 | 18 | 1 | 11 | 3 | Ember Bolt（射程 3，power 0.9，acc 0.92） |
 | Gale Ranger 疾风游侠 | 105 | 16 | 2 | 13 | 4 | Gale Arrow（射程 4，power 0.85，acc 0.95） |
 
-每个职业的完整 4 技能表须从 `data/classes.json` 读入并显示（冷却、射程、半径），技能效果可在 v2 逐步补全；本阶段至少让上表的基础攻击与 Bulwark 护盾（自身及相邻友军 35 点、持续 2 回合、CD 3）可用。
+每个职业的完整 4 技能表须与 `data/classes.json` 一致并显示（冷却、射程、半径），技能效果可在 v2 逐步补全；本阶段至少让上表的基础攻击与 Bulwark 护盾（自身及相邻友军 35 点、持续 2 回合、CD 3）可用。
 
 ## 7. 回合结构与命令（REQ-06 / REQ-10）
 
 - 命令：`{t:'move', unitId, to}`、`{t:'skill', unitId, skillId, target}`、`{t:'end', unitId}`。
-- 每回合最多 1 次移动 + 1 次技能，顺序任意；两者都用完自动结束回合。
+- 每回合最多 1 次移动 + 1 次技能，顺序任意；两者都用完自动结束回合，不需要也不应再发 `end`。同一单位可能连续获得两个回合，上一回合的计划不得带入下一回合。
 - 校验顺序：是否该单位回合 → 是否已行动 → 冷却 → 越界 → 射程 → 目标类型（enemy / ally / self / area）。
 - 冷却在**该单位回合开始时** −1；释放后写入技能 CD（CD 3 = 之后自己的第 3 个回合开始时恢复可用）。
 
@@ -71,12 +72,12 @@
 
 - `version`、`encounterId`、`encounterIndex`、`seed`、`clock`、`round`、`turnLimit`
 - `activeId`、`turn: {unitId, hasMoved, hasActed}`、`outcome`（`ongoing|victory|defeat`）、`outcomeReason`
-- `units[]`：`id, type, team, q, r, hp, maxHp, shield, gauge, speed, alive, statuses, cooldowns, phase`
-- `timeline`（后 8 个行动者 id）、`commandCount`、`logSize`、`hash`（8 位十六进制状态哈希）
+- `units[]`：`id, type, team, q, r, hp, maxHp, shield, gauge, speed, alive, statuses, cooldowns, phase, resist, burnImmune`
+- `timeline`（当前行动者 + 后 7 位的 id）、`commandCount`、`logSize`、`hash`（8 位十六进制状态哈希）
 
 ## 11. 战斗日志与事件（REQ-12）
 
-`applyCommand` 返回结构化事件（`turn / move / skill / damage / miss / shield / death / outcome`），同时追加 `log[]`（`seq, clock, kind, text`），中英双语文本，例如 `Gale Ranger moves 3 hex (cost 4)`。
+`applyCommand` 返回结构化事件（`turn / move / skill / damage / miss / shield / death / outcome`），同时追加 `log[]`（`seq, clock, kind, text`）；每条成功命令（含 `end`）至少新增一条，中英双语文本，例如 `疾风游侠 移动 3 格（消耗 4） · Gale Ranger moves 3 hex (cost 4)`。
 
 ## 12. 交付与验收清单
 

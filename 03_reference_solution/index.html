@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>灰烬方阵 EmberTactics — Hex ATB Tactical RPG</title>
+    <title>灰烬方阵 EmberTactics · 六边形回合制战棋</title>
     <link
       rel="icon"
       type="image/svg+xml"
@@ -21,41 +21,42 @@
           </div>
         </div>
 
-        <nav class="encounter-tabs" aria-label="Encounters">
+        <nav class="encounter-tabs" aria-label="关卡">
+          <button class="enc-tab" data-enc="0" type="button">教学</button>
           <button class="enc-tab" data-enc="1" type="button">Ⅰ 余烬外郭</button>
           <button class="enc-tab" data-enc="2" type="button">Ⅱ 沉没铸厂</button>
           <button class="enc-tab" data-enc="3" type="button">Ⅲ 灰烬王座</button>
         </nav>
 
         <div class="toolbar">
-          <div class="pill" id="round-pill" title="Current Round & ATB Clock">R1 · T0</div>
-          <label class="seed-box" title="Deterministic PRNG Seed">
+          <div class="pill" id="round-pill" title="第几轮 / 本关最多几轮 · 战斗时间 T">R1 · T0</div>
+          <label class="seed-box" title="战斗种子：种子相同，打法相同，结果就相同">
             <span>SEED</span>
-            <input id="seed-input" type="number" min="0" max="999999999" value="15393" />
+            <input id="seed-input" type="number" min="0" max="4294967295" value="15393" />
           </label>
-          <button id="btn-speed" class="tool-btn" type="button" title="Animation Speed [F]">1×</button>
-          <button id="btn-auto" class="tool-btn" type="button" title="Toggle Auto-Battle [A]">自动 [A]</button>
-          <button id="btn-replay" class="tool-btn" type="button" title="Deterministic Command Replay">回放</button>
-          <button id="btn-mute" class="tool-btn" type="button" title="Toggle Web Audio SFX [M]">音效 [M]</button>
-          <button id="btn-restart" class="tool-btn" type="button" title="Restart Encounter [R]">重置 [R]</button>
-          <button id="btn-help" class="tool-btn" type="button" title="Controls & Elemental Guide [H]">指南 [H]</button>
+          <button id="btn-speed" class="tool-btn" type="button" title="动画速度 [F]">1×</button>
+          <button id="btn-auto" class="tool-btn" type="button" title="自动战斗 开 / 关 [A]">自动 [A]</button>
+          <button id="btn-replay" class="tool-btn" type="button" title="从头回放这一局">回放</button>
+          <button id="btn-mute" class="tool-btn" type="button" title="音效 开 / 关 [M]">音效 [M]</button>
+          <button id="btn-restart" class="tool-btn" type="button" title="重打这一关 [R]">重置 [R]</button>
+          <button id="btn-help" class="tool-btn" type="button" title="怎么玩 [H]">指南 [H]</button>
         </div>
       </header>
 
-      <section class="timeline-bar" aria-label="ATB Turn Timeline">
-        <span class="timeline-label">ATB 行动序</span>
+      <section class="timeline-bar" aria-label="行动顺序">
+        <span class="timeline-label" title="每个单位的行动条一直在涨，速度越快涨得越快，涨满 100% 就轮到它">行动顺序</span>
         <div id="timeline-strip" class="timeline-strip"></div>
         <div class="reaction-legend">
-          <span class="chip chip-fire">油+火 燃烧15%</span>
-          <span class="chip chip-zap">水+雷 2格溅射</span>
-          <span class="chip chip-steam">水+火 蒸汽−35%命中</span>
+          <span class="chip chip-fire" title="游侠泼油，炎术师点火：整片油一起烧，着火的单位每次行动前掉 15% 生命">油+火 连片起火</span>
+          <span class="chip chip-zap" title="铁甲铺水，游侠放雷：2 格内敌我都触电、变慢，放雷的人自己除外">水+雷 周围触电</span>
+          <span class="chip chip-steam" title="水碰到火会起雾，雾里命中率 −35%">水+火 起雾难打中</span>
         </div>
       </section>
 
       <main class="workspace">
         <section class="stage-column">
           <div id="stage-wrap" class="stage-wrap">
-            <canvas id="board" aria-label="Hex Tactical Battlefield"></canvas>
+            <canvas id="board" aria-label="战场"></canvas>
             <div id="boss-bar" class="boss-bar hidden" aria-live="polite">
               <div class="boss-bar-head">
                 <span id="boss-name" class="boss-name"></span>
@@ -65,23 +66,34 @@
               <div class="boss-track">
                 <div id="boss-hp-fill" class="boss-hp-fill"></div>
                 <div id="boss-shield-fill" class="boss-shield-fill"></div>
-                <div class="boss-half-mark" title="Phase 2 Threshold (50% HP)"></div>
+                <div class="boss-half-mark" title="打到这里 Boss 变身（一半生命）"></div>
+              </div>
+            </div>
+            <div id="coach" class="coach hidden">
+              <div class="coach-head">
+                <strong id="coach-title"></strong>
+                <ol id="coach-steps" class="coach-steps"></ol>
+                <button id="btn-coach-close" type="button">离开教学</button>
+              </div>
+              <div class="coach-body">
+                <p id="coach-now" class="coach-now"></p>
+                <button id="btn-coach-next" class="hidden" type="button">继续 [Enter]</button>
               </div>
             </div>
             <div id="mode-banner" class="mode-banner"></div>
           </div>
 
-          <footer class="command-dock" aria-label="Active Hero Actions">
+          <footer class="command-dock" aria-label="当前英雄的行动">
             <div class="actor-summary" id="actor-summary"></div>
             <div id="skill-bar" class="skill-bar"></div>
             <div class="turn-actions">
-              <button id="btn-cancel" class="act-btn act-secondary" type="button" title="Cancel Targeting [Esc]">取消 [Esc]</button>
-              <button id="btn-end-turn" class="act-btn act-primary" type="button" title="End Turn [E]">结束回合 [E]</button>
+              <button id="btn-cancel" class="act-btn act-secondary" type="button" title="取消瞄准 [Esc]">取消 [Esc]</button>
+              <button id="btn-end-turn" class="act-btn act-primary" type="button" title="结束回合 [E]">结束回合 [E]</button>
             </div>
           </footer>
         </section>
 
-        <aside class="inspector-rail" aria-label="Tactical Inspector and Combat Log">
+        <aside class="inspector-rail" aria-label="单位、地块与战斗日志">
           <section class="panel" id="unit-panel">
             <header class="panel-head">
               <h2>单位情报 Unit</h2>
@@ -101,7 +113,7 @@
           <section class="panel log-panel">
             <header class="panel-head">
               <h2>战斗日志 Combat Log</h2>
-              <span id="hash-pill" class="mono hash-pill" title="Deterministic State Hash"></span>
+              <span id="hash-pill" class="mono hash-pill" title="战局指纹：两局完全一样时才相同"></span>
             </header>
             <ol id="combat-log" class="combat-log"></ol>
           </section>
@@ -112,6 +124,7 @@
         <div class="modal-card">
           <h2 id="outcome-title"></h2>
           <p id="outcome-reason" class="modal-sub"></p>
+          <p id="outcome-tip" class="outcome-tip hidden"></p>
           <div id="outcome-stats" class="outcome-stats"></div>
           <div class="modal-actions">
             <button id="btn-next-enc" class="act-btn act-primary" type="button">下一战 Next Encounter</button>
@@ -124,29 +137,36 @@
       <div id="help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
         <div class="modal-card modal-wide">
           <header class="modal-head">
-            <h2 id="help-title">操作与元素反应指南 · Controls &amp; Alchemy</h2>
+            <h2 id="help-title">怎么玩 · Guide</h2>
+            <button id="btn-lessons" class="tool-btn" type="button">去教学关</button>
             <button id="btn-help-close" class="tool-btn" type="button">关闭 [Esc]</button>
           </header>
           <div class="help-grid">
             <div>
               <h3>键鼠操作 Controls</h3>
               <ul class="help-list">
+                <li><strong>一个回合</strong>：可移动 1 次、放 1 个技能，先后随意；两样都用完自动结束，不想用就按 <code>E</code></li>
                 <li><strong>鼠标左键</strong>：点击蓝色可达格移动；点击技能或按 <code>1–4</code> 后点击橙色合法目标施放</li>
-                <li><strong>鼠标右键 / Esc</strong>：取消当前技能瞄准或关闭弹窗</li>
+                <li><strong>鼠标右键 / 点击棋盘外 / Esc</strong>：取消瞄准、返回移动（Esc 也可关闭弹窗）</li>
                 <li><strong>方向键 ↑↓←→</strong>：在六边形战场上移动战术光标</li>
                 <li><strong>Tab</strong>：在当前技能合法目标 / 可达敌方单位间循环定位</li>
                 <li><strong>Enter / Space</strong>：在光标处执行移动或施放已选技能</li>
-                <li><strong>E</strong>：结束当前英雄回合（仅移动耗 80 ATB，未行动耗 60 ATB）</li>
+                <li><strong>E</strong>：结束当前英雄回合</li>
                 <li><strong>A / F / M / R / H</strong>：自动战斗 / 动画倍速 / 静音 / 重置 / 指南</li>
+              </ul>
+              <h3>行动顺序 Turn Order</h3>
+              <ul class="help-list">
+                <li>不是你一轮、敌人一轮。每个单位都有<strong>行动条</strong>，速度越快涨得越快，涨满 100% 就轮到它，所以快的会多动几次。</li>
+                <li>行动后要扣：放过技能 <strong>100</strong>，只移动 <strong>80</strong>，什么都不做 <strong>60</strong>。扣得少，下次就轮到得早。</li>
               </ul>
             </div>
             <div>
-              <h3>四元素地形连锁 Reactions</h3>
+              <h3>连招：一个人铺地面，另一个人引爆 Reactions</h3>
               <ul class="help-list">
-                <li><strong class="c-fire">油 + 火 → 连锁燃烧</strong>：引燃全部连通油面，受波及单位挂 <em>燃烧</em>（回合初损失 <strong>15% 最大生命值</strong>真实伤害，持续 3 回合）。</li>
-                <li><strong class="c-zap">水 + 雷 → 感电扩散</strong>：雷电命中水面触发 <strong>2 格范围</strong>溅射（0.6×ATK，敌我不分，免疫者除外）并附加 <em>感电</em>（−3 速度）。</li>
-                <li><strong class="c-steam">水 + 火 → 蒸汽迷雾</strong>：水火交汇升腾蒸汽（覆盖邻格），处于雾中或向雾内攻击命中率 <strong>−35%</strong>；水系技能同时扑灭燃烧。</li>
-                <li><strong class="c-boss">元素领主二阶段</strong>：灰烬君王生命 ≤50% 时切换为 <em>风暴潮君</em>，净化减益、获得护盾、淹没 2 格环带并召唤潮汐精魂。</li>
+                <li><strong class="c-fire">油 + 火 = 连片起火</strong>：游侠用 <em>油火瓶</em> 泼到敌人脚下，炎术师再用 <em>炎爆术</em> 或 <em>余烬弹</em> 点着。连在一起的油全部烧起来，上面的单位每次行动前掉 <strong>15% 生命</strong>，一般烧 3 次，站在火里不走会一直烧。护盾挡不住。</li>
+                <li><strong class="c-zap">水 + 雷 = 周围触电</strong>：铁甲用 <em>潮涌重锤</em> 铺水（地图上本来就有的水也行），游侠再用 <em>雷鸣箭</em> 射有水的格子。<strong>2 格内</strong>敌我都受伤并变慢，只有放雷的人自己，以及不怕雷的潮汐精魂和变身后的 Boss 除外。</li>
+                <li><strong class="c-steam">水 + 火 = 起雾</strong>：站在雾里，打人和被打的命中率都 <strong>−35%</strong>。队友着火时，用水可以浇灭。</li>
+                <li><strong class="c-boss">Boss 半血变身</strong>：变身前怕水、不怕火；变身后<strong>怕火、不怕雷</strong>，会着火，每次行动前掉 54 生命。变身时它会得到护盾、淹没周围，并召来 2 只潮汐精魂。</li>
               </ul>
             </div>
           </div>

@@ -8,7 +8,7 @@
       "prompt_source": "01_prompt/v1_hex_combat.md#12",
       "implementation_files": ["02_starter_project/data/classes.json", "02_starter_project/data/encounters.json", "03_reference_solution/src/engine/content.ts"],
       "automated_test": "04_acceptance/verify_engine.mjs#engine_01_data_parity",
-      "pass_condition": "Both Vite+TS builds exit 0 and starter JSON matches engine tables byte-for-byte."
+      "pass_condition": "Both Vite+TS builds exit 0 and starter JSON is the delivered file and matches the engine tables in content."
     },
     {
       "req_id": "REQ-02",
@@ -22,35 +22,35 @@
       "prompt_source": "01_prompt/v1_hex_combat.md#4",
       "implementation_files": ["03_reference_solution/src/engine/pathfinding.ts", "03_reference_solution/src/engine/grid.ts"],
       "automated_test": "04_acceptance/verify_engine.mjs#engine_03_astar_terrain",
-      "pass_condition": "A* & Dijkstra honor 1/1/2/3/+1/wall costs, block occupied tiles, and return identical deterministic paths."
+      "pass_condition": "A* & Dijkstra honor 1/1/2/3/+1/wall costs, block occupied tiles, agree on every tile of the three maps, and are deterministic."
     },
     {
       "req_id": "REQ-04",
       "prompt_source": "01_prompt/v1_hex_combat.md#5",
       "implementation_files": ["03_reference_solution/src/engine/battle.ts"],
       "automated_test": "04_acceptance/verify_engine.mjs#engine_04_atb_timeline",
-      "pass_condition": "predictTimeline and opening ATB ticks match spec; pass/move/act deduct 60/80/100 gauge."
+      "pass_condition": "predictTimeline and opening ATB ticks match spec; pass/move/act deduct 60/80/100 gauge; no timeline after the battle."
     },
     {
       "req_id": "REQ-05",
       "prompt_source": "01_prompt/v1_hex_combat.md#6",
       "implementation_files": ["03_reference_solution/src/engine/content.ts", "03_reference_solution/src/engine/battle.ts"],
       "automated_test": "04_acceptance/verify_engine.mjs#engine_05_06_classes_cooldowns",
-      "pass_condition": "3 hero classes and 12 active skills match exact spec definitions."
+      "pass_condition": "3 hero classes and 12 active skills match exact spec definitions; range limit, target side, all effects and reactions verified for all 23 hero, enemy and boss skills."
     },
     {
       "req_id": "REQ-06",
       "prompt_source": "01_prompt/v1_hex_combat.md#7",
       "implementation_files": ["03_reference_solution/src/engine/battle.ts"],
       "automated_test": "04_acceptance/verify_engine.mjs#engine_05_06_classes_cooldowns",
-      "pass_condition": "Move+Skill in either order auto-ends turn; cooldowns tick down on turn start and block reuse while >0."
+      "pass_condition": "Move+Skill in either order auto-ends turn; cooldowns tick down on turn start and block reuse while >0; no second move or skill in one turn."
     },
     {
       "req_id": "REQ-07",
       "prompt_source": "01_prompt/v1_hex_combat.md#8",
       "implementation_files": ["03_reference_solution/src/engine/battle.ts"],
       "automated_test": "04_acceptance/verify_engine.mjs#engine_07_damage_shield",
-      "pass_condition": "Ember Bolt=14, Fireball=21 vs Ash Grunt; shield absorbs regular hits; Burning true damage bypasses shield."
+      "pass_condition": "Ember Bolt=14, Fireball=21 vs Ash Grunt; every attacker, target and element follows the formula; shield absorbs regular hits; Burning true damage bypasses shield."
     },
     {
       "req_id": "REQ-08",
@@ -71,7 +71,7 @@
       "prompt_source": "01_prompt/v1_hex_combat.md#7",
       "implementation_files": ["03_reference_solution/src/engine/battle.ts"],
       "automated_test": "04_acceptance/verify_engine.mjs#engine_10_12_illegal_and_log",
-      "pass_condition": "Illegal commands return ok=false with zero state or rng mutation."
+      "pass_condition": "Illegal and malformed commands return ok=false with zero state or rng mutation; extra fields never leave a half-applied command."
     },
     {
       "req_id": "REQ-11",
@@ -85,7 +85,7 @@
       "prompt_source": "01_prompt/v1_hex_combat.md#11",
       "implementation_files": ["03_reference_solution/src/engine/battle.ts"],
       "automated_test": "04_acceptance/verify_engine.mjs#engine_10_12_illegal_and_log",
-      "pass_condition": "Valid commands return structured GameEvent[] and append bilingual log entries."
+      "pass_condition": "Valid commands return structured GameEvent[] and every accepted command appends a bilingual log entry."
     },
     {
       "req_id": "REQ-13",
@@ -99,77 +99,77 @@
       "prompt_source": "01_prompt/v2_elemental_boss.md#2",
       "implementation_files": ["03_reference_solution/src/engine/battle.ts", "03_reference_solution/src/engine/grid.ts"],
       "automated_test": "04_acceptance/verify_engine.mjs#engine_14_statuses_stacks",
-      "pass_condition": "Empowered max 3, Slowed max 2, Stunned skips next turn and emits stunned event."
+      "pass_condition": "Empowered max 3, Slowed max 2, Stunned skips next turn, costs 100 gauge and emits stunned event."
     },
     {
       "req_id": "REQ-15",
       "prompt_source": "01_prompt/v2_elemental_boss.md#5",
       "implementation_files": ["03_reference_solution/src/engine/ai.ts"],
       "automated_test": "04_acceptance/verify_engine.mjs#engine_15_tactical_ai",
-      "pass_condition": "Deterministic planTurn(), opens with elemental setup, max planning latency < 50ms/turn."
+      "pass_condition": "Deterministic planTurn(), opens with elemental setup, avoids fire, keeps back-to-back turns, fits its plan into a half-played turn, max planning latency < 50ms/turn."
     },
     {
       "req_id": "REQ-16",
       "prompt_source": "01_prompt/v2_elemental_boss.md#7",
       "implementation_files": ["03_reference_solution/src/engine/battle.ts", "03_reference_solution/src/engine/content.ts"],
       "automated_test": "04_acceptance/verify_engine.mjs#engine_16_boss_two_phase",
-      "pass_condition": "Varkhos transitions at <=180 HP with all 8 Phase-2 changes (kit, resist flip, 60 shield, ring-2 flood, 2 Tide Wisps)."
+      "pass_condition": "Varkhos stays in Phase 1 at 181 HP and transitions once at <=180 HP with all 8 Phase-2 changes (kit, resist flip, 60 shield, ring-2 flood, 2 Tide Wisps)."
     },
     {
       "req_id": "REQ-17",
       "prompt_source": "01_prompt/v2_elemental_boss.md#8-9",
       "implementation_files": ["03_reference_solution/src/engine/battle.ts"],
       "automated_test": "04_acceptance/verify_engine.mjs#engine_17_outcomes_and_replay",
-      "pass_condition": "All 4 victory/defeat endings verified; replayCommands reproduces exact stateHash across Enc 1-3; divergent replay throws."
+      "pass_condition": "All 4 victory/defeat endings verified; replayCommands reproduces the exact state across Enc 1-3; stateHash covers every specified component; divergent replay throws."
     },
     {
       "req_id": "REQ-18",
       "prompt_source": "01_prompt/v3_hud_balance.md#1",
       "implementation_files": ["03_reference_solution/index.html", "03_reference_solution/src/icons.ts", "03_reference_solution/src/audio.ts"],
       "automated_test": "04_acceptance/verify_e2e_playwright.mjs#e2e_18_zero_external_audio_svg",
-      "pass_condition": "0 external URLs, inline SVG favicon, procedural SVG icons, Web Audio unlocked and synthesizing on gesture."
+      "pass_condition": "0 external URLs, inline SVG favicon, procedural SVG icons, Web Audio locked before and synthesizing after the first gesture."
     },
     {
       "req_id": "REQ-19",
       "prompt_source": "01_prompt/v3_hud_balance.md#2",
       "implementation_files": ["03_reference_solution/src/main.ts", "03_reference_solution/src/render.ts", "03_reference_solution/src/style.css"],
       "automated_test": "04_acceptance/verify_e2e_playwright.mjs#e2e_19_hud_and_layout",
-      "pass_condition": "Non-blank render, HUD populated, visual diff >= 3%, zero overflow at 1440x900 and 768x1024."
+      "pass_condition": "Non-blank render, HUD populated with 8 timeline entries, battles free of lessons, a separate tutorial completed with real mouse and keyboard that leads into Encounter 1, unit card follows the cursor, contrast >= 4.5:1 for all visible enabled text on five screens and throughout two whole battles, visual diff >= 3%, zero overflow and exact clicks in windows from 1000x600 to 1440x900."
     },
     {
       "req_id": "REQ-20",
       "prompt_source": "01_prompt/v3_hud_balance.md#3",
       "implementation_files": ["03_reference_solution/src/main.ts"],
       "automated_test": "04_acceptance/verify_e2e_playwright.mjs#e2e_20_keyboard_controls",
-      "pass_condition": "1-4, Arrows, Tab, Enter, Esc, E, M, R, H and UI Replay parity all verified in headless Chrome."
+      "pass_condition": "1-4, Arrows, Tab, Enter, Esc (close modal & cancel skill), E, A, F, M, R, H, UI Replay parity (also when restarted midway), help freeze, clean auto-battle hand-back, stable heap and a keyboard-only Encounter 1 clear all verified in headless Chrome."
     },
     {
       "req_id": "REQ-21",
       "prompt_source": "01_prompt/v3_hud_balance.md#4",
       "implementation_files": ["03_reference_solution/src/main.ts", "03_reference_solution/src/render.ts", "03_reference_solution/src/fx.ts"],
       "automated_test": "04_acceptance/verify_e2e_playwright.mjs#e2e_21_scripted_chain",
-      "pass_condition": "Real mouse+keyboard Move -> Oil Flask -> Fireball Burn Chain -> Water+Lightning Splash succeeds and updates DOM combat log."
+      "pass_condition": "Real mouse+keyboard Move -> Oil Flask -> Fireball Burn Chain -> Water+Lightning Splash succeeds, with path cost, damage, hit chance and damage to allies quoted on hover, and updates DOM combat log."
     },
     {
       "req_id": "REQ-22",
       "prompt_source": "01_prompt/v3_hud_balance.md#5",
       "implementation_files": ["03_reference_solution/src/main.ts"],
       "automated_test": "04_acceptance/verify_e2e_playwright.mjs#e2e_22_boss_url_auto_victory",
-      "pass_condition": "?encounter=3&seed=18&auto=1&fast=1 triggers Boss Phase 2 HUD bar and reaches Victory modal."
+      "pass_condition": "?encounter=3&seed=18&auto=1&fast=1 triggers Boss Phase 2 HUD bar and reaches Victory modal; the next-battle button opens a clean Encounter 2; the page ends Encounters 2 and 3 with the same hash as the engine alone."
     },
     {
       "req_id": "REQ-23",
       "prompt_source": "01_prompt/v3_hud_balance.md#6",
       "implementation_files": ["03_reference_solution/src/render.ts", "03_reference_solution/src/main.ts"],
       "automated_test": "04_acceptance/verify_e2e_playwright.mjs#e2e_23_perf_and_zero_errors",
-      "pass_condition": "0 console errors, 0 page errors, 0 HTTP >= 400 errors, 60-frame avgFrameMs <= 16.7ms."
+      "pass_condition": "In 10 s of 1280x720 ?auto=1&fast=1 combat: script work per frame averages <= 16.7ms over the whole window, average rAF interval <= 18.5ms (60Hz), long tasks <= 200ms in total; 0 console errors, 0 uncaught pageerrors, 0 HTTP >= 400 responses, 0 failed requests."
     },
     {
       "req_id": "REQ-24",
       "prompt_source": "01_prompt/v3_hud_balance.md#7",
       "implementation_files": ["03_reference_solution/src/engine/content.ts", "03_reference_solution/src/engine/ai.ts"],
       "automated_test": "04_acceptance/verify_engine.mjs#engine_24_balance_envelope",
-      "pass_condition": "30-seed win rates Enc 1 >=90%, Enc 2 >=90%, Enc 3 in [60%, 90%]; >=1 reaction per win; hero-pass control 100% defeat."
+      "pass_condition": "30-seed win rates Enc 1 >=90%, Enc 2 >=90%, Enc 3 in [60%, 90%]; >=1 reaction per win; every battle finishes; hero-pass control loses all 90 battles."
     }
   ]
 }

@@ -56,6 +56,25 @@ export function resolveEncounter(ref: number | string | EncounterDef): Encounter
   return e;
 }
 
+/** Rejects custom units that would start dead, stall the timeline or carry effects that never run out. */
+function assertPlayable(u: Unit): void {
+  const within = (name: string, value: number, min: number, max: number) => {
+    if (!Number.isInteger(value) || value < min || value > max) throw new Error(`Invalid ${name} for ${u.id}: ${value} (expected a whole number ${min}..${max})`);
+  };
+  within('maxHp', u.maxHp, 1, 10000);
+  within('hp', u.hp, 1, u.maxHp);
+  within('speed', u.speed, 0, 1000);
+  within('move', u.move, 0, 100);
+  for (const k of ['atk', 'def', 'shield', 'gauge'] as const) within(k, u[k], 0, 10000);
+  within('shieldTurns', u.shieldTurns, u.shield > 0 ? 1 : 0, 1000);
+  for (const [id, turns] of Object.entries(u.cooldowns)) within(`${id} cooldown`, turns, 0, 1000);
+  for (const s of u.statuses) {
+    if (!Object.hasOwn(STATUS_DEFS, s.id)) throw new Error(`Unknown status for ${u.id}: ${s.id}`);
+    within(`${s.id} stacks`, s.stacks, 1, STATUS_DEFS[s.id].maxStacks);
+    within(`${s.id} turns`, s.turns, 1, 1000);
+  }
+}
+
 export function makeUnit(template: UnitTemplate, team: Team, id: string, h: Hex, overrides?: Partial<Unit>): Unit {
   const u: Unit = {
     id,
@@ -86,6 +105,7 @@ export function makeUnit(template: UnitTemplate, team: Team, id: string, h: Hex,
   };
   if (overrides) Object.assign(u, JSON.parse(JSON.stringify(overrides)));
   if (overrides && overrides.maxHp !== undefined && overrides.hp === undefined) u.hp = u.maxHp;
+  assertPlayable(u);
   return u;
 }
 
@@ -153,7 +173,7 @@ export function createBattle(ref: number | string | EncounterDef, seed: number, 
     if (!tpl) throw new Error(`Unknown enemy type ${s.type}`);
     state.units.push(makeUnit(tpl, 'enemy', uniqueId(state, s.type, true), offsetToAxial(s.col, s.row), s.overrides));
   }
-  addLog(state, 'system', `第${enc.index}战 Encounter ${enc.index}: ${enc.nameZh} ${enc.name} — seed ${state.seed}`);
+  addLog(state, 'system', `第 ${enc.index} 战：${enc.nameZh}（种子 ${state.seed}）`, `Encounter ${enc.index}: ${enc.name} — seed ${state.seed}`);
   startNextTurn(state, []);
   return state;
 }
@@ -175,13 +195,12 @@ export function currentRound(state: BattleState): number {
   return Math.floor(state.clock / TICKS_PER_ROUND) + 1;
 }
 
-function addLog(state: BattleState, kind: string, text: string): void {
-  state.log.push({ seq: state.log.length + 1, clock: state.clock, kind, text });
+/** Every entry is bilingual: `中文 · English` (HUDs may split on the first ` · `). */
+function addLog(state: BattleState, kind: string, zh: string, en: string): void {
+  state.log.push({ seq: state.log.length + 1, clock: state.clock, kind, text: `${zh} · ${en}` });
 }
 
-function label(u: Unit): string {
-  return u.name;
-}
+const ELEMENT_ZH: Record<Element, string> = { physical: '物理', fire: '火焰', water: '水系', lightning: '雷电', oil: '油' };
 
 export function hitChance(state: BattleState, attacker: Unit, victim: Hex, accuracy: number): number {
   const a = tileAt(state, attacker);
@@ -227,7 +246,8 @@ export function applyStatus(state: BattleState, unit: Unit, app: StatusApplicati
   }
   const stacks = statusStacks(unit, app.id);
   events.push({ type: 'status', unitId: unit.id, status: app.id, stacks });
-  addLog(state, 'status', `${label(unit)} → ${def.nameZh} ${def.name}${def.maxStacks > 1 ? ` ×${stacks}` : ''}`);
+  const suffix = def.maxStacks > 1 ? ` ×${stacks}` : '';
+  addLog(state, 'status', `${unit.nameZh} → ${def.nameZh}${suffix}`, `${unit.name} → ${def.name}${suffix}`);
 }
 
 function removeStatus(state: BattleState, unit: Unit, id: StatusId, events: GameEvent[]): void {
@@ -235,7 +255,7 @@ function removeStatus(state: BattleState, unit: Unit, id: StatusId, events: Game
   if (i >= 0) {
     unit.statuses.splice(i, 1);
     events.push({ type: 'cleanse', unitId: unit.id, status: id });
-    addLog(state, 'status', `${label(unit)} is cleansed of ${STATUS_DEFS[id].name}`);
+    addLog(state, 'status', `${unit.nameZh} 解除了${STATUS_DEFS[id].nameZh}`, `${unit.name} is cleansed of ${STATUS_DEFS[id].name}`);
   }
 }
 
@@ -257,7 +277,7 @@ export function applyDamage(
 ): void {
   if (!victim.alive) return;
   if (amount <= 0) {
-    addLog(state, 'damage', `${label(victim)} is immune (${element})`);
+    addLog(state, 'damage', `${victim.nameZh} 免疫${ELEMENT_ZH[element]}`, `${victim.name} is immune (${element})`);
     events.push({ type: 'damage', unitId: victim.id, amount: 0, absorbed: 0, element, source });
     return;
   }
@@ -272,16 +292,21 @@ export function applyDamage(
   state.stats.damageDealt += loss;
   if (trueDamage) {
     events.push({ type: 'dot', unitId: victim.id, amount: loss });
-    addLog(state, 'dot', `${label(victim)} burns for ${loss} (15% max HP)`);
+    addLog(state, 'dot', `${victim.nameZh} 燃烧受到 ${loss} 伤害（15% 最大生命）`, `${victim.name} burns for ${loss} (15% max HP)`);
   } else {
     events.push({ type: 'damage', unitId: victim.id, amount: loss, absorbed, element, source });
-    addLog(state, 'damage', `${label(victim)} takes ${loss} ${element}${absorbed ? ` (shield absorbed ${absorbed})` : ''}`);
+    addLog(
+      state,
+      'damage',
+      `${victim.nameZh} 受到 ${loss} 点${ELEMENT_ZH[element]}伤害${absorbed ? `（护盾吸收 ${absorbed}）` : ''}`,
+      `${victim.name} takes ${loss} ${element}${absorbed ? ` (shield absorbed ${absorbed})` : ''}`,
+    );
   }
   if (victim.hp <= 0) {
     victim.alive = false;
     victim.shield = 0;
     events.push({ type: 'death', unitId: victim.id });
-    addLog(state, 'death', `${label(victim)} is defeated!`);
+    addLog(state, 'death', `${victim.nameZh} 被击败！`, `${victim.name} is defeated!`);
   } else if (
     victim.isBoss &&
     victim.phase === 1 &&
@@ -335,7 +360,12 @@ function ignite(state: BattleState, seeds: Tile[], origin: Hex, events: GameEven
   }
   state.stats.reactions.ignite++;
   events.push({ type: 'reaction', kind: 'ignite', origin: { q: origin.q, r: origin.r }, tiles: burned.map((t) => ({ q: t.q, r: t.r })), units });
-  addLog(state, 'reaction', `🔥 油+火 Oil ignites! ${burned.length} tiles Burning (chain), ${units.length} unit(s) set ablaze`);
+  addLog(
+    state,
+    'reaction',
+    `🔥 油+火 连锁燃烧！${burned.length} 格起火，${units.length} 个单位着火`,
+    `Oil ignites! ${burned.length} tiles Burning (chain), ${units.length} unit(s) set ablaze`,
+  );
 }
 
 function makeSteam(state: BattleState, tiles: Tile[], origin: Hex, events: GameEvent[]): void {
@@ -361,7 +391,7 @@ function makeSteam(state: BattleState, tiles: Tile[], origin: Hex, events: GameE
   const units = state.units.filter((u) => u.alive && fogKeys.has(hexKey(u))).map((u) => u.id);
   state.stats.reactions.steam++;
   events.push({ type: 'reaction', kind: 'steam', origin: { q: origin.q, r: origin.r }, tiles: fog.map((t) => ({ q: t.q, r: t.r })), units });
-  addLog(state, 'reaction', `♨ 水+火 Steam Fog rises over ${fog.length} tiles (−35% accuracy)`);
+  addLog(state, 'reaction', `♨ 水+火 蒸汽迷雾笼罩 ${fog.length} 格（命中 −35%）`, `Steam Fog rises over ${fog.length} tiles (−35% accuracy)`);
 }
 
 function electrify(state: BattleState, caster: Unit, impact: Hex, events: GameEvent[]): void {
@@ -378,7 +408,7 @@ function electrify(state: BattleState, caster: Unit, impact: Hex, events: GameEv
   }
   state.stats.reactions.electrify++;
   events.push({ type: 'reaction', kind: 'electrify', origin: { q: impact.q, r: impact.r }, tiles: area, units: hit });
-  addLog(state, 'reaction', `⚡ 水+雷 Electrified! Splash hits ${hit.length} unit(s) within 2 hexes`);
+  addLog(state, 'reaction', `⚡ 水+雷 感电扩散！波及 2 格内 ${hit.length} 个单位`, `Electrified! Splash hits ${hit.length} unit(s) within 2 hexes`);
 }
 
 function applyElement(state: BattleState, caster: Unit, skill: SkillDef, target: Hex, area: Hex[], events: GameEvent[]): void {
@@ -388,12 +418,13 @@ function applyElement(state: BattleState, caster: Unit, skill: SkillDef, target:
     if (oil.length) ignite(state, oil, target, events);
     const water = tiles.filter((t) => t.surface === 'water');
     if (water.length) makeSteam(state, water, target, events);
-  } else if (skill.element === 'water' && skill.surface === 'water') {
+  } else if (skill.element === 'water') {
+    const floods = skill.surface === 'water';
     const steamSeeds: Tile[] = [];
     const wet: Tile[] = [];
     for (const t of tiles) {
       if (t.surface === 'burning') steamSeeds.push(t);
-      else {
+      else if (floods) {
         if (t.natural === 'oil') t.natural = 'none';
         setSurface(state, t, 'water', SURFACE_DURATION.water);
         wet.push(t);
@@ -402,7 +433,7 @@ function applyElement(state: BattleState, caster: Unit, skill: SkillDef, target:
     if (wet.length) events.push({ type: 'surface', tiles: wet.map((t) => ({ q: t.q, r: t.r })), surface: 'water' });
     if (steamSeeds.length) makeSteam(state, steamSeeds, target, events);
     const keys = new Set(tiles.map((t) => hexKey(t)));
-    for (const u of state.units) {
+    for (const u of floods ? state.units : []) {
       if (u.alive && keys.has(hexKey(u)) && statusStacks(u, 'burning') > 0) removeStatus(state, u, 'burning', events);
     }
   } else if (skill.element === 'oil') {
@@ -416,7 +447,7 @@ function applyElement(state: BattleState, caster: Unit, skill: SkillDef, target:
     }
     if (coated.length) {
       events.push({ type: 'surface', tiles: coated.map((t) => ({ q: t.q, r: t.r })), surface: 'oil' });
-      addLog(state, 'surface', `🛢 ${coated.length} tiles coated in oil`);
+      addLog(state, 'surface', `◆ ${coated.length} 格被油覆盖`, `${coated.length} tiles coated in oil`);
     }
   } else if (skill.element === 'lightning') {
     if (tiles.some((t) => t.surface === 'water')) electrify(state, caster, target, events);
@@ -466,7 +497,7 @@ export function validSkillTargets(state: BattleState, u: Unit, skillId: string):
 function resolveSkill(state: BattleState, caster: Unit, skill: SkillDef, target: Hex, events: GameEvent[]): void {
   const area = skillArea(state, skill, target);
   events.push({ type: 'skill', unitId: caster.id, skillId: skill.id, target: { q: target.q, r: target.r }, area });
-  addLog(state, 'skill', `${label(caster)} ▸ ${skill.nameZh} ${skill.name}`);
+  addLog(state, 'skill', `${caster.nameZh} ▸ ${skill.nameZh}`, `${caster.name} ▸ ${skill.name}`);
   const areaKeys = area.map((h) => hexKey(h));
   const inArea = (u: Unit) => areaKeys.includes(hexKey(u));
   const hostile = skill.target === 'enemy' || skill.target === 'area' || (skill.target === 'self' && skill.power > 0);
@@ -479,7 +510,8 @@ function resolveSkill(state: BattleState, caster: Unit, skill: SkillDef, target:
       if (skill.power > 0) {
         if (!rollHit(state, caster, v, skill.accuracy)) {
           events.push({ type: 'miss', unitId: v.id, source: caster.id });
-          addLog(state, 'miss', `${label(v)} evades ${skill.name}${tileAt(state, v)?.surface === 'steam' || tileAt(state, caster)?.surface === 'steam' ? ' (steam fog)' : ''}`);
+          const foggy = tileAt(state, v)?.surface === 'steam' || tileAt(state, caster)?.surface === 'steam';
+          addLog(state, 'miss', `${v.nameZh} 躲开了${skill.nameZh}${foggy ? '（蒸汽迷雾）' : ''}`, `${v.name} evades ${skill.name}${foggy ? ' (steam fog)' : ''}`);
           continue;
         }
         applyDamage(state, v, computeDamage(caster, v, skill.power, skill.element), skill.element, caster.id, events, false);
@@ -495,14 +527,14 @@ function resolveSkill(state: BattleState, caster: Unit, skill: SkillDef, target:
       if (skill.shield) {
         r.shield = Math.max(r.shield, skill.shield.amount);
         r.shieldTurns = Math.max(r.shieldTurns, skill.shield.turns);
-        events.push({ type: 'shield', unitId: r.id, amount: r.shield });
-        addLog(state, 'shield', `${label(r)} gains a ${skill.shield.amount}-pt shield`);
+        events.push({ type: 'shield', unitId: r.id, amount: r.shield, turns: r.shieldTurns });
+        addLog(state, 'shield', `${r.nameZh} 获得 ${skill.shield.amount} 点护盾`, `${r.name} gains a ${skill.shield.amount}-pt shield`);
       }
       if (skill.heal) {
         const amount = Math.min(skill.heal, r.maxHp - r.hp);
         r.hp += amount;
         events.push({ type: 'heal', unitId: r.id, amount });
-        addLog(state, 'heal', `${label(r)} recovers ${amount} HP`);
+        addLog(state, 'heal', `${r.nameZh} 回复 ${amount} 生命`, `${r.name} recovers ${amount} HP`);
       }
       if (skill.statuses) for (const s of skill.statuses) applyStatus(state, r, s, events);
       if (skill.cleanse) for (const c of skill.cleanse) removeStatus(state, r, c, events);
@@ -539,8 +571,8 @@ function enterPhase2(state: BattleState, boss: Unit, events: GameEvent[]): void 
   boss.shield = P.shield;
   boss.shieldTurns = P.shieldTurns;
   events.push({ type: 'phase', unitId: boss.id, phase: 2 });
-  addLog(state, 'phase', `☄ 第二阶段 PHASE 2 — ${P.nameZh} ${P.name}: storm shield ${P.shield}, the arena floods!`);
-  events.push({ type: 'shield', unitId: boss.id, amount: boss.shield });
+  addLog(state, 'phase', `☄ 第二阶段 — ${P.nameZh}：风暴护盾 ${P.shield}，战场被淹没！`, `PHASE 2 — ${P.name}: storm shield ${P.shield}, the arena floods!`);
+  events.push({ type: 'shield', unitId: boss.id, amount: boss.shield, turns: boss.shieldTurns });
   const flooded: Hex[] = [];
   for (const h of hexRing(boss, P.floodRadius)) {
     const t = tileAt(state, h);
@@ -563,7 +595,7 @@ function enterPhase2(state: BattleState, boss: Unit, events: GameEvent[]): void 
     ids.push(u.id);
   }
   events.push({ type: 'summon', unitIds: ids });
-  addLog(state, 'summon', `${ids.length} Tide Wisps answer the Sovereign's call`);
+  addLog(state, 'summon', `${ids.length} 只潮汐精魂响应召唤`, `${ids.length} Tide Wisps answer the Sovereign's call`);
 }
 
 function processPendingPhase(state: BattleState, events: GameEvent[]): void {
@@ -584,7 +616,7 @@ function setOutcome(state: BattleState, outcome: 'victory' | 'defeat', reason: s
   state.activeId = null;
   state.turn = null;
   events.push({ type: 'outcome', outcome, reason });
-  addLog(state, 'outcome', outcome === 'victory' ? `🏆 胜利 VICTORY — ${reason}` : `💀 失败 DEFEAT — ${reason}`);
+  addLog(state, 'outcome', outcome === 'victory' ? '🏆 胜利' : '💀 失败', `${outcome === 'victory' ? 'VICTORY' : 'DEFEAT'} — ${reason}`);
 }
 
 export function checkOutcome(state: BattleState, events: GameEvent[]): void {
@@ -637,7 +669,7 @@ function beginTurn(state: BattleState, u: Unit, events: GameEvent[]): boolean {
   if (statusStacks(u, 'stunned') > 0) {
     u.statuses = u.statuses.filter((s) => s.id !== 'stunned');
     events.push({ type: 'stunned', unitId: u.id });
-    addLog(state, 'status', `${label(u)} is stunned and loses the turn`);
+    addLog(state, 'status', `${u.nameZh} 眩晕，跳过本回合`, `${u.name} is stunned and loses the turn`);
     tickStatuses(u);
     u.gauge -= 100;
     return false;
@@ -670,6 +702,7 @@ export function startNextTurn(state: BattleState, events: GameEvent[]): void {
 
 /** Predicts the next `n` actors (assuming every turn costs a full 100 gauge). */
 export function predictTimeline(state: BattleState, n: number): string[] {
+  if (state.outcome !== 'ongoing') return [];
   const sim = state.units
     .filter((u) => u.alive)
     .map((u) => ({ id: u.id, team: u.team, gauge: u.gauge, spd: effectiveSpeed(u) }));
@@ -710,9 +743,38 @@ function finishTurn(state: BattleState, u: Unit, events: GameEvent[]): void {
 
 // ─────────────────────────────────────────────────────────────── commands ──
 
-export function applyCommand(state: BattleState, cmd: Command): DispatchResult {
+function readHex(h: unknown): Hex | null {
+  if (!h || typeof h !== 'object') return null;
+  const { q, r } = h as Hex;
+  return Number.isInteger(q) && Number.isInteger(r) ? { q, r } : null;
+}
+
+/**
+ * Commands may come from replays or external agents. Returns a copy holding only the known fields,
+ * or null when one is missing or has the wrong type. Every field is read once, so what was checked is what runs.
+ */
+function normalizeCommand(input: Command): Command | null {
+  if (!input || typeof input !== 'object') return null;
+  const { t, unitId } = input;
+  if (typeof unitId !== 'string') return null;
+  if (t === 'end') return { t, unitId };
+  if (t === 'move') {
+    const to = readHex((input as { to?: unknown }).to);
+    return to && { t, unitId, to };
+  }
+  if (t === 'skill') {
+    const { skillId, target } = input as { skillId?: unknown; target?: unknown };
+    const at = readHex(target);
+    return at && typeof skillId === 'string' ? { t, unitId, skillId, target: at } : null;
+  }
+  return null;
+}
+
+export function applyCommand(state: BattleState, input: Command): DispatchResult {
   const events: GameEvent[] = [];
   const fail = (error: string): DispatchResult => ({ ok: false, error, events: [] });
+  const cmd = normalizeCommand(input);
+  if (!cmd) return fail('malformed command');
   if (state.outcome !== 'ongoing') return fail('battle is over');
   if (!state.activeId || cmd.unitId !== state.activeId || !state.turn) return fail('not this unit\'s turn');
   const u = getUnit(state, cmd.unitId) as Unit;
@@ -730,7 +792,7 @@ export function applyCommand(state: BattleState, cmd: Command): DispatchResult {
     u.r = cmd.to.r;
     turn.hasMoved = true;
     events.push({ type: 'move', unitId: u.id, path: res.path });
-    addLog(state, 'move', `${label(u)} moves ${res.path.length - 1} hex (cost ${res.cost})`);
+    addLog(state, 'move', `${u.nameZh} 移动 ${res.path.length - 1} 格（消耗 ${res.cost}）`, `${u.name} moves ${res.path.length - 1} hex (cost ${res.cost})`);
     if (!u.burnImmune && res.path.slice(1).some((h) => tileAt(state, h)?.surface === 'burning')) {
       applyStatus(state, u, { id: 'burning', stacks: 1, turns: 3 }, events);
     }
@@ -741,11 +803,11 @@ export function applyCommand(state: BattleState, cmd: Command): DispatchResult {
     turn.hasActed = true;
     if (skill.cooldown > 0) u.cooldowns[skill.id] = skill.cooldown;
     resolveSkill(state, u, skill, cmd.target, events);
-  } else if (cmd.t !== 'end') {
-    return fail('unknown command');
+  } else {
+    addLog(state, 'system', `${u.nameZh} 结束回合`, `${u.name} ends the turn`);
   }
 
-  state.commands.push(JSON.parse(JSON.stringify(cmd)) as Command);
+  state.commands.push(cmd);
   processPendingPhase(state, events);
   checkOutcome(state, events);
   if (state.outcome === 'ongoing' && state.activeId === u.id) {

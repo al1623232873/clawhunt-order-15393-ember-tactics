@@ -167,6 +167,8 @@ tabs.forEach((btn) => {
   btn.addEventListener('click', () => {
     encIndex = Number(btn.dataset.enc || '1');
     tabs.forEach((b) => b.classList.toggle('active', b === btn));
+    hoverHex = null;
+    readout.textContent = '';
     buildTiles();
     render();
   });

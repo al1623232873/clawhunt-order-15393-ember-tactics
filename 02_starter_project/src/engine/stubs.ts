@@ -1,6 +1,7 @@
 /**
  * Engine contract stubs for candidates building the decoupled deterministic combat engine.
- * Keep this module free of DOM globals and Math.random() so Node tests can import it directly.
+ * Your engine entry is `src/engine/index.ts`; required exports: 01_prompt/engine_api_contract.md.
+ * Keep this module free of DOM globals and ambient randomness so Node tests can import it directly.
  */
 import type { Hex } from '../hex.ts';
 

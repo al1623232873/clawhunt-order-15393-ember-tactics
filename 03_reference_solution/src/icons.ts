@@ -89,7 +89,7 @@ export const STATUS_COLORS: Record<StatusId, string> = {
   slowed: '#9aa6ff',
   stunned: '#f5f5f5',
   empowered: '#ff4fa3',
-  weakened: '#8d7a6a',
+  weakened: '#b8a290',
   haste: '#6dffb0',
 };
 

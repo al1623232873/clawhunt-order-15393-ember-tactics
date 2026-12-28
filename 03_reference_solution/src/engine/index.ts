@@ -11,4 +11,4 @@ export * from './pathfinding.ts';
 export * from './battle.ts';
 export * from './ai.ts';
 
-export const ENGINE_VERSION = '1.0.0';
+export const ENGINE_VERSION = '1.1.0';

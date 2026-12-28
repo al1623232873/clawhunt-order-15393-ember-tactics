@@ -1,6 +1,6 @@
 /**
  * EmberTactics combat engine — shared type definitions.
- * The engine is pure & deterministic: no DOM, no timers, no Math.random.
+ * The engine is pure & deterministic: no DOM, no timers, no ambient randomness.
  * All state is JSON-serialisable so it can be hashed, cloned and replayed.
  */
 
@@ -146,7 +146,7 @@ export type GameEvent =
   | { type: 'dot'; unitId: string; amount: number }
   | { type: 'status'; unitId: string; status: StatusId; stacks: number }
   | { type: 'cleanse'; unitId: string; status: StatusId }
-  | { type: 'shield'; unitId: string; amount: number }
+  | { type: 'shield'; unitId: string; amount: number; turns: number }
   | { type: 'heal'; unitId: string; amount: number }
   | { type: 'surface'; tiles: Hex[]; surface: Surface }
   | { type: 'reaction'; kind: 'ignite' | 'electrify' | 'steam'; origin: Hex; tiles: Hex[]; units: string[] }

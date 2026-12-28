@@ -144,7 +144,7 @@
       "id": "tide_wisp",
       "name": "Tide Wisp",
       "nameZh": "潮汐精魂",
-      "role": "Summon / lightning",
+      "role": "Summon / water (lightning-immune)",
       "maxHp": 42,
       "atk": 11,
       "def": 0,
